@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Relic Rush - 3D Endless Runner | Temple Runner V5</title>
+  <title>Relic Rush - 3D Endless Runner | Atmosphere Edition V6</title>
   <!-- Tailwind CSS for sleek responsive UI overlays -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Three.js r128 for 3D rendering -->
@@ -861,6 +861,9 @@
       // -------------------- GLOBAL GAME STATE --------------------
       let scene, camera, renderer;
       let sunLight, hemiLight, skyMat;
+      let atmospherePoints = null;
+      let atmospherePositions = null;
+      let atmospherePhases = [];
       let runnerGroup, runnerParts = {}, scarfSegments = [];
       let groundShadowMesh = null;
       let finishGateMesh = null, finishGateSpawned = false;
@@ -969,6 +972,31 @@
         sunLight.shadow.camera.top = d;
         sunLight.shadow.camera.bottom = -d;
         scene.add(sunLight);
+
+        // V6 atmosphere: lightweight floating dust / embers / crystal motes.
+        // This is a real animated Three.js point cloud, not a background image.
+        const moteCount = 190;
+        atmospherePositions = new Float32Array(moteCount * 3);
+        atmospherePhases = [];
+        for (let i = 0; i < moteCount; i++) {
+          atmospherePositions[i * 3] = (Math.random() - 0.5) * 22;
+          atmospherePositions[i * 3 + 1] = 0.35 + Math.random() * 9.5;
+          atmospherePositions[i * 3 + 2] = -82 + Math.random() * 105;
+          atmospherePhases.push(Math.random() * Math.PI * 2);
+        }
+        const moteGeometry = new THREE.BufferGeometry();
+        moteGeometry.setAttribute('position', new THREE.BufferAttribute(atmospherePositions, 3));
+        const moteMaterial = new THREE.PointsMaterial({
+          color: 0xffd98a,
+          size: 0.095,
+          transparent: true,
+          opacity: 0.62,
+          depthWrite: false,
+          sizeAttenuation: true
+        });
+        atmospherePoints = new THREE.Points(moteGeometry, moteMaterial);
+        atmospherePoints.frustumCulled = false;
+        scene.add(atmospherePoints);
 
         initTextures();
         buildRunner();
@@ -2042,11 +2070,34 @@
         }
       }
 
+      function updateAtmosphere(dt) {
+        if (!atmospherePoints || !atmospherePositions) return;
+        const speed = gameState === 'playing' ? currentSpeed * 0.72 : 0.7;
+        const biome = BIOMES[currentBiomeIndex] || BIOMES[0];
+        const tint = currentBiomeIndex === 1 ? 0xffb078 : (currentBiomeIndex === 2 ? 0x7deaff : 0xffdf9b);
+        atmospherePoints.material.color.setHex(tint);
+        atmospherePoints.material.opacity = currentBiomeIndex === 2 ? 0.72 : 0.55;
+
+        for (let i = 0; i < atmospherePhases.length; i++) {
+          const j = i * 3;
+          atmospherePositions[j + 2] += dt * speed;
+          atmospherePositions[j] += Math.sin(elapsed * 0.8 + atmospherePhases[i]) * dt * 0.12;
+          atmospherePositions[j + 1] += Math.cos(elapsed * 0.55 + atmospherePhases[i]) * dt * 0.08;
+          if (atmospherePositions[j + 2] > 18) {
+            atmospherePositions[j] = (Math.random() - 0.5) * 22;
+            atmospherePositions[j + 1] = 0.35 + Math.random() * 9.5;
+            atmospherePositions[j + 2] = -82;
+          }
+        }
+        atmospherePoints.geometry.attributes.position.needsUpdate = true;
+      }
+
       function animate(now) {
         requestAnimationFrame(animate);
         const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000 || 0.016));
         lastTime = now;
         elapsed += dt;
+        updateAtmosphere(dt);
 
         // Gentle wind gives the foliage a continuous living-world animation.
         const windTime = elapsed * (gameState === 'playing' ? 1.8 : 0.75);
@@ -2080,8 +2131,9 @@
           shakeIntensity = Math.max(0, shakeIntensity - dt * 2.2);
         }
 
-        const camTargetX = playerX * 0.65 + (Math.random() - 0.5) * shakeIntensity;
-        const camTargetY = 6.0 + playerY * 0.35 + (Math.random() - 0.5) * shakeIntensity;
+        const cinematicSway = gameState === 'playing' ? Math.sin(elapsed * 1.7) * 0.045 : 0;
+        const camTargetX = playerX * 0.65 + cinematicSway + (Math.random() - 0.5) * shakeIntensity;
+        const camTargetY = 6.0 + playerY * 0.35 + Math.sin(elapsed * 2.1) * 0.025 + (Math.random() - 0.5) * shakeIntensity;
         camera.position.x += (camTargetX - camera.position.x) * Math.min(1, dt * 8);
         camera.position.y += (camTargetY - camera.position.y) * Math.min(1, dt * 8);
         camera.position.z = 10.2;
