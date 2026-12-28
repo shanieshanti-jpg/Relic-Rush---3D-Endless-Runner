@@ -1069,6 +1069,21 @@
         const headband = new THREE.Mesh(new THREE.TorusGeometry(0.235,0.035,8,24), scarfMat);
         headband.position.set(0,2.19,0); headband.rotation.x = Math.PI/2; bodyPivot.add(headband);
 
+        // Detailed expedition hat: broad stitched brim, crown, band and rear stitching.
+        const hatMat = mat(0xc99b4e, 0.88);
+        const hatDark = mat(0x76502a, 0.92);
+        const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.42, 0.075, 32), hatMat);
+        hatBrim.position.set(0, 2.39, 0.015);
+        hatBrim.castShadow = true; bodyPivot.add(hatBrim);
+        const hatCrown = new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.29, 0.30, 24), hatMat);
+        hatCrown.position.set(0, 2.56, 0.02);
+        hatCrown.castShadow = true; bodyPivot.add(hatCrown);
+        const hatBand = new THREE.Mesh(new THREE.CylinderGeometry(0.296, 0.296, 0.055, 24), hatDark);
+        hatBand.position.set(0, 2.48, 0.02); bodyPivot.add(hatBand);
+        const hatStitch = new THREE.Mesh(new THREE.TorusGeometry(0.365, 0.012, 5, 32), hatDark);
+        hatStitch.rotation.x = Math.PI / 2;
+        hatStitch.position.set(0, 2.405, 0.015); bodyPivot.add(hatStitch);
+
         // Neck scarf and articulated trailing tails.
         const scarfCollar = new THREE.Mesh(new THREE.TorusGeometry(0.22,0.075,10,20), scarfMat);
         scarfCollar.rotation.x = Math.PI/2; scarfCollar.position.set(0,1.78,0.02); bodyPivot.add(scarfCollar);
@@ -1079,33 +1094,45 @@
           bodyPivot.add(tail); scarfSegments.push(tail);
         }
 
-        // Articulated arms with rounded upper arms, forearms and hands.
+        // Two-joint arm rig: shoulder -> elbow -> wrist, with rounded anatomy.
         function makeArm(x) {
-          const pivot = new THREE.Group();
-          pivot.position.set(x,1.57,0);
-          ellipsoid(pivot,shirtMat,[0,-0.13,0],[0.16,0.22,0.17]);
-          link(pivot,shirtMat,[0,-0.12,0],[0,-0.43,0],0.145,0.105);
-          ellipsoid(pivot,skinMat,[0,-0.47,0],[0.105,0.17,0.11]);
-          link(pivot,skinMat,[0,-0.46,0],[0,-0.69,-0.015],0.09,0.065);
-          ellipsoid(pivot,skinMat,[0,-0.73,-0.02],[0.085,0.09,0.08],12);
-          const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.095,0.025,6,14),leatherDark);
-          cuff.position.y=-0.58; cuff.rotation.x=Math.PI/2; pivot.add(cuff);
-          bodyPivot.add(pivot); return pivot;
+          const shoulder = new THREE.Group();
+          shoulder.position.set(x, 1.57, 0);
+          ellipsoid(shoulder, shirtMat, [0, -0.12, 0], [0.17, 0.22, 0.17]);
+          link(shoulder, shirtMat, [0, -0.12, 0], [0, -0.43, 0], 0.145, 0.105);
+          const elbow = new THREE.Group();
+          elbow.position.set(0, -0.43, 0);
+          ellipsoid(elbow, skinMat, [0, -0.035, 0], [0.105, 0.12, 0.11]);
+          link(elbow, skinMat, [0, 0, 0], [0, -0.25, -0.015], 0.09, 0.065);
+          ellipsoid(elbow, skinMat, [0, -0.29, -0.02], [0.085, 0.09, 0.08], 12);
+          const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.025, 6, 14), leatherDark);
+          cuff.position.y = -0.20; cuff.rotation.x = Math.PI / 2; elbow.add(cuff);
+          shoulder.add(elbow);
+          bodyPivot.add(shoulder);
+          shoulder.userData.elbow = elbow;
+          return shoulder;
         }
         runnerParts.leftArm = makeArm(-0.43);
         runnerParts.rightArm = makeArm(0.43);
 
-        // Two-piece legs retain the existing swing animation while looking anatomical.
+        // Two-joint leg rig: hip -> knee -> ankle, with shaped trousers and trail boots.
         function makeLeg(x) {
-          const pivot = new THREE.Group();
-          pivot.position.set(x,0.91,0);
-          ellipsoid(pivot,pantsMat,[0,-0.20,0],[0.17,0.29,0.19]);
-          link(pivot,pantsMat,[0,-0.18,0],[0,-0.53,-0.015],0.15,0.105);
-          ellipsoid(pivot,pantsLight,[x<0?-0.12:0.12,-0.27,-0.12],[0.075,0.13,0.055],12);
-          ellipsoid(pivot,bootMat,[0,-0.65,-0.055],[0.145,0.12,0.23]);
-          const sole = new THREE.Mesh(new THREE.BoxGeometry(0.27,0.055,0.39),leatherDark);
-          sole.position.set(0,-0.74,-0.06); pivot.add(sole);
-          bodyPivot.add(pivot); return pivot;
+          const hip = new THREE.Group();
+          hip.position.set(x, 0.91, 0);
+          ellipsoid(hip, pantsMat, [0, -0.20, 0], [0.17, 0.29, 0.19]);
+          link(hip, pantsMat, [0, -0.18, 0], [0, -0.49, -0.015], 0.15, 0.105);
+          ellipsoid(hip, pantsLight, [x < 0 ? -0.12 : 0.12, -0.27, -0.12], [0.075, 0.13, 0.055], 12);
+          const knee = new THREE.Group();
+          knee.position.set(0, -0.49, -0.015);
+          ellipsoid(knee, pantsMat, [0, -0.025, 0], [0.11, 0.12, 0.12], 12);
+          link(knee, pantsMat, [0, 0, 0], [0, -0.34, 0.015], 0.105, 0.075);
+          ellipsoid(knee, bootMat, [0, -0.39, -0.10], [0.145, 0.12, 0.23]);
+          const sole = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.055, 0.39), leatherDark);
+          sole.position.set(0, -0.47, -0.10); knee.add(sole);
+          hip.add(knee);
+          bodyPivot.add(hip);
+          hip.userData.knee = knee;
+          return hip;
         }
         runnerParts.leftLeg = makeLeg(-0.19);
         runnerParts.rightLeg = makeLeg(0.19);
@@ -1172,9 +1199,15 @@
         }
         guardianParts.leftArm=makeArm(-0.91);
         guardianParts.rightArm=makeArm(0.91);
+        guardianParts.legs = [];
         [-0.48,0.48].forEach(x => {
-          const leg = new THREE.Mesh(new THREE.SphereGeometry(1,16,12),furMat);
-          leg.position.set(x,0.65,0.12); leg.scale.set(0.31,0.68,0.34); beast.add(leg);
+          const hip = new THREE.Group();
+          hip.position.set(x, 0.88, 0.12);
+          const leg = new THREE.Mesh(new THREE.SphereGeometry(1,18,14),furMat);
+          leg.position.y = -0.24; leg.scale.set(0.31,0.62,0.34); leg.castShadow = true; hip.add(leg);
+          const foot = new THREE.Mesh(new THREE.SphereGeometry(1,16,12),darkMat);
+          foot.position.set(0,-0.58,-0.12); foot.scale.set(0.25,0.17,0.38); hip.add(foot);
+          beast.add(hip); guardianParts.legs.push(hip);
         });
         guardianGroup.position.set(0,0,5.2);
         scene.add(guardianGroup);
@@ -1973,10 +2006,12 @@
         });
 
         if (gameState === 'menu') {
-          runnerParts.leftArm.rotation.x = Math.sin(elapsed * 5) * 0.25;
-          runnerParts.rightArm.rotation.x = -Math.sin(elapsed * 5) * 0.25;
-          runnerParts.leftLeg.rotation.x = -Math.sin(elapsed * 5) * 0.25;
-          runnerParts.rightLeg.rotation.x = Math.sin(elapsed * 5) * 0.25;
+          const idle = elapsed * 2.8;
+          runnerParts.leftArm.rotation.x = Math.sin(idle) * 0.12;
+          runnerParts.rightArm.rotation.x = -Math.sin(idle) * 0.12;
+          runnerParts.leftLeg.rotation.x = -Math.sin(idle) * 0.07;
+          runnerParts.rightLeg.rotation.x = Math.sin(idle) * 0.07;
+          runnerParts.bodyPivot.rotation.z = Math.sin(idle * 0.5) * 0.018;
           animateScarf(12);
           camera.position.set(Math.sin(elapsed * 0.4) * 1.6, 5.8, 10.2);
           camera.lookAt(0, 1.8, -12);
@@ -2055,17 +2090,27 @@
         // Running limb animation & bobbing
         const runCycle = elapsed * (effectiveSpeed * 0.52);
         if (isJumping) {
-          runnerParts.leftArm.rotation.x = -0.9;
-          runnerParts.rightArm.rotation.x = -0.7;
-          runnerParts.leftLeg.rotation.x = 0.55;
-          runnerParts.rightLeg.rotation.x = -0.35;
+          runnerParts.leftArm.rotation.x = -0.95;
+          runnerParts.rightArm.rotation.x = -0.78;
+          runnerParts.leftArm.userData.elbow.rotation.x = -0.35;
+          runnerParts.rightArm.userData.elbow.rotation.x = -0.28;
+          runnerParts.leftLeg.rotation.x = 0.62;
+          runnerParts.rightLeg.rotation.x = -0.42;
+          runnerParts.leftLeg.userData.knee.rotation.x = -0.85;
+          runnerParts.rightLeg.userData.knee.rotation.x = 0.45;
           runnerParts.bodyPivot.position.y = 0;
         } else if (!isSliding) {
-          runnerParts.leftArm.rotation.x = Math.sin(runCycle) * 0.88;
-          runnerParts.rightArm.rotation.x = -Math.sin(runCycle) * 0.88;
-          runnerParts.leftLeg.rotation.x = -Math.sin(runCycle) * 0.88;
-          runnerParts.rightLeg.rotation.x = Math.sin(runCycle) * 0.88;
-          runnerParts.bodyPivot.position.y = Math.abs(Math.sin(runCycle)) * 0.1;
+          const stride = Math.sin(runCycle);
+          runnerParts.leftArm.rotation.x = stride * 0.78;
+          runnerParts.rightArm.rotation.x = -stride * 0.78;
+          runnerParts.leftArm.userData.elbow.rotation.x = Math.max(0, -stride) * 0.65;
+          runnerParts.rightArm.userData.elbow.rotation.x = Math.max(0, stride) * 0.65;
+          runnerParts.leftLeg.rotation.x = -stride * 0.82;
+          runnerParts.rightLeg.rotation.x = stride * 0.82;
+          runnerParts.leftLeg.userData.knee.rotation.x = Math.max(0, stride) * 0.95;
+          runnerParts.rightLeg.userData.knee.rotation.x = Math.max(0, -stride) * 0.95;
+          runnerParts.bodyPivot.rotation.z = Math.sin(runCycle * 0.5) * 0.035;
+          runnerParts.bodyPivot.position.y = Math.abs(Math.sin(runCycle * 2)) * 0.085;
         }
 
         animateScarf(effectiveSpeed);
@@ -2100,7 +2145,12 @@
         guardianGroup.position.x += (playerX - guardianGroup.position.x) * Math.min(1, dt * 5);
         guardianParts.leftArm.rotation.x = Math.sin(runCycle * 0.9) * 0.7;
         guardianParts.rightArm.rotation.x = -Math.sin(runCycle * 0.9) * 0.7;
-        guardianGroup.position.y = Math.abs(Math.sin(runCycle * 0.45)) * 0.12;
+        if (guardianParts.legs) {
+          guardianParts.legs[0].rotation.x = -Math.sin(runCycle * 0.9) * 0.48;
+          guardianParts.legs[1].rotation.x = Math.sin(runCycle * 0.9) * 0.48;
+        }
+        guardianGroup.position.y = Math.abs(Math.sin(runCycle * 0.9)) * 0.15;
+        guardianGroup.rotation.y = Math.sin(runCycle * 0.35) * 0.035;
 
         // Recycle track segments
         for (let i = segments.length - 1; i >= 0; i--) {
