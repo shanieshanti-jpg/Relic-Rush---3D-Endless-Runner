@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Relic Rush - 3D Endless Runner</title>
+  <title>Relic Rush - 3D Endless Runner | Living Worlds Edition</title>
   <!-- Tailwind CSS for sleek responsive UI overlays -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Three.js r128 for 3D rendering -->
@@ -908,17 +908,22 @@
       function initScene() {
         const canvas = document.getElementById('game-canvas');
         renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.12;
 
         scene = new THREE.Scene();
         scene.fog = new THREE.Fog(BIOMES[0].fogColor, BIOMES[0].fogNear, BIOMES[0].fogFar);
 
-        camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.2, 260);
-        camera.position.set(0, 6.2, 10.5);
-        camera.lookAt(0, 1.8, -10);
+        camera = new THREE.PerspectiveCamera(57, window.innerWidth / window.innerHeight, 0.2, 300);
+        // Classic third-person runner framing: the explorer fills the lower centre,
+        // while the track and temple route remain visible far into the distance.
+        camera.position.set(0, 5.1, 8.8);
+        camera.lookAt(0, 1.45, -19);
 
         // Gradient Sky Dome
         const skyGeo = new THREE.SphereGeometry(200, 24, 16);
@@ -1278,6 +1283,41 @@
           group.add(floor);
         }
 
+        // Three readable running lanes with worn stone seams, like a premium
+        // third-person temple runner. These are geometry, not a flat image.
+        const seamMat = new THREE.MeshStandardMaterial({
+          color: biomeIdx === 1 ? 0x9a5b36 : (biomeIdx === 2 ? 0x29231e : 0x77745e),
+          roughness: 0.96
+        });
+        [-LANE_WIDTH / 2, LANE_WIDTH / 2].forEach(x => {
+          const seam = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.035, SEGMENT_LENGTH), seamMat);
+          seam.position.set(x, 0.025, 0);
+          seam.receiveShadow = true;
+          group.add(seam);
+        });
+
+        // Repeating transverse joints make the path feel like assembled temple
+        // slabs and give the player a strong sense of forward movement.
+        const jointMat = new THREE.MeshStandardMaterial({ color: 0x38372d, roughness: 1 });
+        for (let z = -SEGMENT_LENGTH / 2 + 2; z < SEGMENT_LENGTH / 2; z += 4) {
+          const joint = new THREE.Mesh(new THREE.BoxGeometry(TRACK_WIDTH - 0.18, 0.025, 0.09), jointMat);
+          joint.position.set(0, 0.035, z);
+          group.add(joint);
+        }
+
+        // Raised carved side borders keep the route visually distinct from the jungle.
+        const edgeMat = new THREE.MeshStandardMaterial({
+          color: biomeIdx === 1 ? 0x8b482b : (biomeIdx === 2 ? 0x51402f : 0x77745a),
+          roughness: 0.9
+        });
+        [-TRACK_WIDTH / 2 + 0.12, TRACK_WIDTH / 2 - 0.12].forEach(x => {
+          const edge = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, SEGMENT_LENGTH), edgeMat);
+          edge.position.set(x, 0.11, 0);
+          edge.castShadow = true;
+          edge.receiveShadow = true;
+          group.add(edge);
+        });
+
         const curbColor = biomeIdx === 0 ? 0x4b5245 : biomeIdx === 1 ? 0x7c3318 : 0x3b2a1e;
         const curbMat = new THREE.MeshStandardMaterial({ color: curbColor, roughness: 0.9 });
         [-TRACK_WIDTH / 2 - 0.35, TRACK_WIDTH / 2 + 0.35].forEach(cx => {
@@ -1349,6 +1389,65 @@
           const beam = new THREE.Mesh(new THREE.BoxGeometry(11.0, 0.6, 0.7), woodMat);
           beam.position.set(0, 6.7, 0);
           group.add(beam);
+        }
+
+        // Richer environmental art: layered rocks, roots, ferns, hanging vines and crystals.
+        // All geometry is generated locally so the level does not depend on external art downloads.
+        const rockMat = new THREE.MeshStandardMaterial({ color: biomeIdx === 1 ? 0x9b5130 : 0x354a35, roughness: 0.98 });
+        const rootMat = new THREE.MeshStandardMaterial({ color: biomeIdx === 1 ? 0x6c3824 : 0x49321f, roughness: 1 });
+        const fernMats = [
+          new THREE.MeshStandardMaterial({ color: biomeIdx === 0 ? 0x1e6b3b : 0x4b6a35, roughness: 0.9, side: THREE.DoubleSide }),
+          new THREE.MeshStandardMaterial({ color: biomeIdx === 0 ? 0x39834a : 0x78904a, roughness: 0.9, side: THREE.DoubleSide })
+        ];
+        group.userData.swayers = [];
+        [-1, 1].forEach((side, sideIndex) => {
+          for (let n = 0; n < 3; n++) {
+            const x = side * (5.2 + Math.random() * 2.2);
+            const z = -6 + n * 6 + (Math.random() - 0.5) * 2;
+            const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.65 + Math.random() * 0.75, 1), rockMat);
+            rock.position.set(x, 0.05, z); rock.scale.y = 0.55 + Math.random() * 0.5;
+            rock.rotation.set(Math.random(), Math.random(), Math.random()); rock.castShadow = true; group.add(rock);
+
+            if (biomeIdx === 0) {
+              const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.09, 1.15, 6), rootMat);
+              stem.position.set(x, 0.55, z); stem.rotation.z = side * (0.35 + Math.random() * 0.35); group.add(stem);
+              const fern = new THREE.Group(); fern.position.set(x, 0.25, z); group.add(fern);
+              for (let f = 0; f < 5; f++) {
+                const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.35, 5), fernMats[f % 2]);
+                leaf.position.set(Math.cos(f * 1.25) * 0.42, 0.5 + Math.sin(f * 0.7) * 0.12, Math.sin(f * 1.25) * 0.42);
+                leaf.rotation.z = -0.65 - Math.sin(f) * 0.2; leaf.rotation.x = Math.cos(f * 1.25) * 0.45;
+                leaf.castShadow = true; fern.add(leaf);
+              }
+              group.userData.swayers.push({ object: fern, phase: Math.random() * 6.28, amount: 0.08 });
+            }
+          }
+        });
+
+        if (biomeIdx === 0) {
+          const vineMat = new THREE.MeshStandardMaterial({ color: 0x245b32, roughness: 0.95 });
+          [-5.8, 5.8].forEach((x, i) => {
+            for (let v = 0; v < 2; v++) {
+              const vine = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.055, 5 + Math.random() * 2, 5), vineMat);
+              vine.position.set(x + (v ? 0.7 : -0.7), 6.2, -5 + i * 10);
+              vine.rotation.z = (v ? 1 : -1) * 0.13; group.add(vine);
+            }
+          });
+          // Mossy broken lintel fragments make the temple feel ancient rather than like a flat track.
+          const mossStone = new THREE.MeshStandardMaterial({ map: Textures.stoneBlock, color: 0x9ab18b, roughness: 0.95 });
+          [-7.1, 7.1].forEach((x, i) => {
+            const fragment = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.65, 3.4), mossStone);
+            fragment.position.set(x, 5.4, i ? -5 : 5); fragment.rotation.z = (i ? -1 : 1) * 0.16;
+            fragment.castShadow = true; group.add(fragment);
+          });
+        } else if (biomeIdx === 2) {
+          const crystalMat = new THREE.MeshStandardMaterial({ color: 0x35c9e8, emissive: 0x087b9b, emissiveIntensity: 0.65, metalness: 0.35, roughness: 0.2 });
+          [-6.2, 6.2].forEach((x, i) => {
+            for (let c = 0; c < 3; c++) {
+              const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.45 + c * 0.14, 0), crystalMat);
+              crystal.position.set(x + (c - 1) * 0.45, 0.8 + c * 0.28, -5 + i * 10);
+              crystal.rotation.z = (c - 1) * 0.18; crystal.castShadow = true; group.add(crystal);
+            }
+          });
         }
       }
 
@@ -1561,6 +1660,7 @@
         segmentsSpawned = 0;
 
         runnerGroup.position.set(0, 0, 0);
+        runnerGroup.scale.setScalar(1.12);
         runnerParts.bodyPivot.rotation.set(0, 0, 0);
         runnerParts.bodyPivot.scale.set(1, 1, 1);
         runnerParts.bodyPivot.position.set(0, 0, 0);
@@ -1915,14 +2015,24 @@
         lastTime = now;
         elapsed += dt;
 
+        // Gentle wind gives the foliage a continuous living-world animation.
+        const windTime = elapsed * (gameState === 'playing' ? 1.8 : 0.75);
+        segments.forEach((segment) => {
+          const swayers = segment.group.userData.swayers || [];
+          swayers.forEach((item) => {
+            item.object.rotation.z = Math.sin(windTime + item.phase) * item.amount;
+            item.object.rotation.x = Math.cos(windTime * 0.7 + item.phase) * item.amount * 0.45;
+          });
+        });
+
         if (gameState === 'menu') {
           runnerParts.leftArm.rotation.x = Math.sin(elapsed * 5) * 0.25;
           runnerParts.rightArm.rotation.x = -Math.sin(elapsed * 5) * 0.25;
           runnerParts.leftLeg.rotation.x = -Math.sin(elapsed * 5) * 0.25;
           runnerParts.rightLeg.rotation.x = Math.sin(elapsed * 5) * 0.25;
           animateScarf(12);
-          camera.position.set(Math.sin(elapsed * 0.4) * 1.6, 5.8, 10.2);
-          camera.lookAt(0, 1.8, -12);
+          camera.position.set(Math.sin(elapsed * 0.28) * 0.8, 5.1, 8.8);
+          camera.lookAt(0, 1.45, -19);
           renderer.render(scene, camera);
           return;
         }
@@ -1937,10 +2047,10 @@
 
         const camTargetX = playerX * 0.65 + (Math.random() - 0.5) * shakeIntensity;
         const camTargetY = 6.0 + playerY * 0.35 + (Math.random() - 0.5) * shakeIntensity;
-        camera.position.x += (camTargetX - camera.position.x) * Math.min(1, dt * 8);
-        camera.position.y += (camTargetY - camera.position.y) * Math.min(1, dt * 8);
-        camera.position.z = 10.2;
-        camera.lookAt(playerX * 0.4, 1.8 + playerY * 0.25, -14);
+        camera.position.x += (camTargetX - camera.position.x) * Math.min(1, dt * 7);
+        camera.position.y += ((5.1 + playerY * 0.18) - camera.position.y) * Math.min(1, dt * 6);
+        camera.position.z = 8.8;
+        camera.lookAt(playerX * 0.34, 1.45 + playerY * 0.18, -19);
 
         renderer.render(scene, camera);
       }
