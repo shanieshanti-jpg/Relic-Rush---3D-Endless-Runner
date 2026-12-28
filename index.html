@@ -908,7 +908,7 @@
       function initScene() {
         const canvas = document.getElementById('game-canvas');
         renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -919,11 +919,9 @@
         scene = new THREE.Scene();
         scene.fog = new THREE.Fog(BIOMES[0].fogColor, BIOMES[0].fogNear, BIOMES[0].fogFar);
 
-        camera = new THREE.PerspectiveCamera(57, window.innerWidth / window.innerHeight, 0.2, 300);
-        // Classic third-person runner framing: the explorer fills the lower centre,
-        // while the track and temple route remain visible far into the distance.
-        camera.position.set(0, 5.1, 8.8);
-        camera.lookAt(0, 1.45, -19);
+        camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.2, 260);
+        camera.position.set(0, 6.2, 10.5);
+        camera.lookAt(0, 1.8, -10);
 
         // Gradient Sky Dome
         const skyGeo = new THREE.SphereGeometry(200, 24, 16);
@@ -990,210 +988,195 @@
       function buildRunner() {
         runnerGroup = new THREE.Group();
 
-        const skinMat = new THREE.MeshStandardMaterial({ color: 0xd99b6c, roughness: 0.55 });
-        const shirtMat = new THREE.MeshStandardMaterial({ color: 0xe6d3a7, roughness: 0.78 });   // Tan rolled-sleeve shirt
-        const pantsMat = new THREE.MeshStandardMaterial({ color: 0x6b7042, roughness: 0.85 });   // Olive cargo pants
-        const packMat = new THREE.MeshStandardMaterial({ color: 0x7c3f1c, roughness: 0.72 });    // Brown leather backpack
-        const buckleMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.8, roughness: 0.25 }); // Gold buckles
-        const hatMat = new THREE.MeshStandardMaterial({ color: 0x9c5a1a, roughness: 0.8 });      // Brown fedora
-        const bandMat = new THREE.MeshStandardMaterial({ color: 0x261810, roughness: 0.9 });     // Dark hat band & wristbands
-        const scarfMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.65, emissive: 0x7f1d1d, emissiveIntensity: 0.2 });
-        const bootMat = new THREE.MeshStandardMaterial({ color: 0x4a2912, roughness: 0.88 });    // Rugged brown boots
+        // Smooth, rounded character construction: shaped limbs and body volumes
+        // replace the old box-shaped mannequin while keeping the existing animation rig.
+        const mat = (color, roughness=0.78, metalness=0) =>
+          new THREE.MeshStandardMaterial({ color, roughness, metalness });
+        const skinMat = mat(0x9a6040, 0.72);
+        const shirtMat = mat(0x2f7661, 0.82);
+        const shirtDark = mat(0x1c5146, 0.9);
+        const pantsMat = mat(0x66523b, 0.9);
+        const pantsLight = mat(0x806746, 0.92);
+        const packMat = mat(0x75401f, 0.84);
+        const leatherDark = mat(0x3c2417, 0.9);
+        const metalMat = mat(0xd5a33b, 0.32, 0.72);
+        const hairMat = mat(0x171513, 0.95);
+        const bootMat = mat(0x34251d, 0.92);
+        const scarfMat = mat(0xc83e2e, 0.68);
 
         const bodyPivot = new THREE.Group();
         runnerGroup.add(bodyPivot);
         runnerParts.bodyPivot = bodyPivot;
 
-        // Torso (tan shirt)
-        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.84, 0.44), shirtMat);
-        torso.position.y = 1.26;
-        torso.castShadow = true;
-        bodyPivot.add(torso);
-
-        // Leather Belt with Gold Buckle
-        const belt = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.12, 0.46), bandMat);
-        belt.position.y = 0.88;
-        bodyPivot.add(belt);
-        const beltBuckle = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.08), buckleMat);
-        beltBuckle.position.set(0, 0.88, -0.24);
-        bodyPivot.add(beltBuckle);
-
-        // Detailed Brown Leather Backpack with Gold Buckles
-        const backpack = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.66, 0.34), packMat);
-        backpack.position.set(0, 1.32, 0.34);
-        backpack.castShadow = true;
-        bodyPivot.add(backpack);
-
-        // Backpack flap + dual straps + gold buckles
-        const flap = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.22, 0.38), new THREE.MeshStandardMaterial({ color: 0x613014, roughness: 0.78 }));
-        flap.position.set(0, 1.56, 0.35);
-        bodyPivot.add(flap);
-
-        [-0.16, 0.16].forEach(sx => {
-          const strap = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.56, 0.06), bandMat);
-          strap.position.set(sx, 1.32, 0.52);
-          bodyPivot.add(strap);
-          const goldB = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.07), buckleMat);
-          goldB.position.set(sx, 1.28, 0.53);
-          bodyPivot.add(goldB);
-        });
-
-        // Side pouches on backpack
-        [-0.32, 0.32].forEach(px => {
-          const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.32, 0.24), packMat);
-          pouch.position.set(px, 1.22, 0.34);
-          bodyPivot.add(pouch);
-        });
-
-        // Neck & Head
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), skinMat);
-        head.position.y = 1.96;
-        head.castShadow = true;
-        bodyPivot.add(head);
-
-        // Explorer Fedora Hat with Dark Band
-        const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.5, 0.06, 18), hatMat);
-        brim.position.y = 2.18;
-        brim.castShadow = true;
-        bodyPivot.add(brim);
-
-        const hatBand = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.3, 0.08, 16), bandMat);
-        hatBand.position.y = 2.24;
-        bodyPivot.add(hatBand);
-
-        const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.26, 14), hatMat);
-        crown.position.y = 2.38;
-        crown.castShadow = true;
-        bodyPivot.add(crown);
-
-        // Flowing Red Scarf Collar + Animated Trailing Segments
-        const scarfCollar = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.09, 10, 18), scarfMat);
-        scarfCollar.rotation.x = Math.PI / 2;
-        scarfCollar.position.set(0, 1.72, 0.04);
-        bodyPivot.add(scarfCollar);
-
-        scarfSegments = [];
-        for (let i = 0; i < 6; i++) {
-          const segW = 0.24 - i * 0.015;
-          const seg = new THREE.Mesh(new THREE.BoxGeometry(segW, 0.07, 0.26), scarfMat);
-          seg.position.set(0, 1.72, 0.28 + i * 0.22);
-          seg.castShadow = true;
-          bodyPivot.add(seg);
-          scarfSegments.push(seg);
+        function ellipsoid(parent, material, position, scale, detail=18) {
+          const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, detail, Math.max(12, detail-2)), material);
+          mesh.position.set(...position);
+          mesh.scale.set(...scale);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          parent.add(mesh);
+          return mesh;
+        }
+        function link(parent, material, a, b, radiusA, radiusB, radial=12) {
+          const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+          const delta = new THREE.Vector3().subVectors(B, A);
+          const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radiusB, radiusA, delta.length(), radial), material);
+          mesh.position.copy(A).add(B).multiplyScalar(0.5);
+          mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), delta.normalize());
+          mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh);
+          return mesh;
         }
 
-        // Arms (rolled tan sleeves + skin forearms + leather wristbands)
+        // Athletic torso, shoulders and waist.
+        const torso = new THREE.Mesh(new THREE.SphereGeometry(1, 22, 18), shirtMat);
+        torso.position.set(0, 1.31, 0);
+        torso.scale.set(0.37, 0.57, 0.27);
+        torso.castShadow = true; bodyPivot.add(torso);
+        ellipsoid(bodyPivot, shirtDark, [0, 0.99, 0], [0.34, 0.19, 0.25]);
+        ellipsoid(bodyPivot, shirtMat, [-0.29, 1.56, 0], [0.19, 0.18, 0.22]);
+        ellipsoid(bodyPivot, shirtMat, [0.29, 1.56, 0], [0.19, 0.18, 0.22]);
+
+        // Belt and visible front buckle.
+        const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.34, 0.13, 18), leatherDark);
+        belt.position.y = 0.99; belt.castShadow = true; bodyPivot.add(belt);
+        const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.16,0.14,0.07), metalMat);
+        buckle.position.set(0,0.99,-0.29); bodyPivot.add(buckle);
+
+        // Rounded leather expedition pack with flap, seams and side pockets.
+        ellipsoid(bodyPivot, packMat, [0,1.36,0.34], [0.34,0.43,0.22]);
+        const packFlap = new THREE.Mesh(new THREE.SphereGeometry(1,16,12), mat(0x8d5128,0.86));
+        packFlap.position.set(0,1.62,0.38); packFlap.scale.set(0.31,0.13,0.22); bodyPivot.add(packFlap);
+        [-0.22,0.22].forEach(x => {
+          link(bodyPivot, leatherDark, [x,1.63,0.18],[x,1.08,0.25],0.045,0.045,8);
+          ellipsoid(bodyPivot, packMat,[x*1.45,1.22,0.38],[0.12,0.19,0.13]);
+          const clasp = new THREE.Mesh(new THREE.BoxGeometry(0.07,0.09,0.035),metalMat);
+          clasp.position.set(x,1.38,0.57); bodyPivot.add(clasp);
+        });
+
+        // Neck and natural head shape, with hair, ears, nose and eyes.
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.15,0.22,14), skinMat);
+        neck.position.y = 1.83; bodyPivot.add(neck);
+        ellipsoid(bodyPivot, skinMat, [0,2.08,0], [0.255,0.32,0.235], 22);
+        ellipsoid(bodyPivot, hairMat, [0,2.26,0.055], [0.26,0.17,0.25], 18);
+        ellipsoid(bodyPivot, hairMat, [0,2.08,0.19], [0.245,0.22,0.075], 18);
+        [-0.255,0.255].forEach(x => ellipsoid(bodyPivot, skinMat,[x,2.08,0],[0.065,0.09,0.07],12));
+        // Face points toward the route (-Z).
+        ellipsoid(bodyPivot, skinMat,[0,2.04,-0.225],[0.055,0.075,0.055],12);
+        const eyeMat = mat(0x17120f,0.35);
+        [-0.095,0.095].forEach(x => ellipsoid(bodyPivot,eyeMat,[x,2.12,-0.214],[0.027,0.027,0.018],10));
+
+        // Explorer's practical headband and short trailing cloth.
+        const headband = new THREE.Mesh(new THREE.TorusGeometry(0.235,0.035,8,24), scarfMat);
+        headband.position.set(0,2.19,0); headband.rotation.x = Math.PI/2; bodyPivot.add(headband);
+
+        // Neck scarf and articulated trailing tails.
+        const scarfCollar = new THREE.Mesh(new THREE.TorusGeometry(0.22,0.075,10,20), scarfMat);
+        scarfCollar.rotation.x = Math.PI/2; scarfCollar.position.set(0,1.78,0.02); bodyPivot.add(scarfCollar);
+        scarfSegments = [];
+        for (let i=0;i<5;i++) {
+          const tail = new THREE.Mesh(new THREE.BoxGeometry(0.19-i*0.018,0.055,0.25), scarfMat);
+          tail.position.set(0,1.76,0.24+i*0.19); tail.castShadow=true;
+          bodyPivot.add(tail); scarfSegments.push(tail);
+        }
+
+        // Articulated arms with rounded upper arms, forearms and hands.
         function makeArm(x) {
           const pivot = new THREE.Group();
-          pivot.position.set(x, 1.6, 0);
-          const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.32, 0.25), shirtMat);
-          sleeve.position.y = -0.14;
-          sleeve.castShadow = true;
-          pivot.add(sleeve);
-          const forearm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.38, 0.2), skinMat);
-          forearm.position.y = -0.44;
-          forearm.castShadow = true;
-          pivot.add(forearm);
-          const wrist = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.09, 0.23), bandMat);
-          wrist.position.y = -0.56;
-          pivot.add(wrist);
-          bodyPivot.add(pivot);
-          return pivot;
+          pivot.position.set(x,1.57,0);
+          ellipsoid(pivot,shirtMat,[0,-0.13,0],[0.16,0.22,0.17]);
+          link(pivot,shirtMat,[0,-0.12,0],[0,-0.43,0],0.145,0.105);
+          ellipsoid(pivot,skinMat,[0,-0.47,0],[0.105,0.17,0.11]);
+          link(pivot,skinMat,[0,-0.46,0],[0,-0.69,-0.015],0.09,0.065);
+          ellipsoid(pivot,skinMat,[0,-0.73,-0.02],[0.085,0.09,0.08],12);
+          const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.095,0.025,6,14),leatherDark);
+          cuff.position.y=-0.58; cuff.rotation.x=Math.PI/2; pivot.add(cuff);
+          bodyPivot.add(pivot); return pivot;
         }
-        runnerParts.leftArm = makeArm(-0.49);
-        runnerParts.rightArm = makeArm(0.49);
+        runnerParts.leftArm = makeArm(-0.43);
+        runnerParts.rightArm = makeArm(0.43);
 
-        // Legs (olive cargo pants + rugged brown boots)
+        // Two-piece legs retain the existing swing animation while looking anatomical.
         function makeLeg(x) {
           const pivot = new THREE.Group();
-          pivot.position.set(x, 0.84, 0);
-          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.62, 0.3), pantsMat);
-          leg.position.y = -0.28;
-          leg.castShadow = true;
-          pivot.add(leg);
-          // Cargo pocket
-          const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.22, 0.18), pantsMat);
-          pocket.position.set(x < 0 ? -0.16 : 0.16, -0.24, 0);
-          pivot.add(pocket);
-          // Rugged brown boot
-          const boot = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.26, 0.42), bootMat);
-          boot.position.set(0, -0.7, -0.05);
-          boot.castShadow = true;
-          pivot.add(boot);
-          bodyPivot.add(pivot);
-          return pivot;
+          pivot.position.set(x,0.91,0);
+          ellipsoid(pivot,pantsMat,[0,-0.20,0],[0.17,0.29,0.19]);
+          link(pivot,pantsMat,[0,-0.18,0],[0,-0.53,-0.015],0.15,0.105);
+          ellipsoid(pivot,pantsLight,[x<0?-0.12:0.12,-0.27,-0.12],[0.075,0.13,0.055],12);
+          ellipsoid(pivot,bootMat,[0,-0.65,-0.055],[0.145,0.12,0.23]);
+          const sole = new THREE.Mesh(new THREE.BoxGeometry(0.27,0.055,0.39),leatherDark);
+          sole.position.set(0,-0.74,-0.06); pivot.add(sole);
+          bodyPivot.add(pivot); return pivot;
         }
-        runnerParts.leftLeg = makeLeg(-0.2);
-        runnerParts.rightLeg = makeLeg(0.2);
+        runnerParts.leftLeg = makeLeg(-0.19);
+        runnerParts.rightLeg = makeLeg(0.19);
 
-        // Shield bubble mesh
+        // Glowing protective shield and soft ground contact shadow.
         shieldMesh = new THREE.Mesh(
-          new THREE.SphereGeometry(1.5, 20, 16),
-          new THREE.MeshBasicMaterial({
-            color: 0x38bdf8,
-            transparent: true,
-            opacity: 0.26,
-            wireframe: true
-          })
+          new THREE.SphereGeometry(1.5,24,18),
+          new THREE.MeshBasicMaterial({color:0x38bdf8,transparent:true,opacity:0.20,wireframe:true})
         );
-        shieldMesh.position.y = 1.25;
-        shieldMesh.visible = false;
-        runnerGroup.add(shieldMesh);
-
-        // Dynamic ground contact shadow
+        shieldMesh.position.y=1.25; shieldMesh.visible=false; runnerGroup.add(shieldMesh);
         groundShadowMesh = new THREE.Mesh(
-          new THREE.CircleGeometry(0.95, 24),
-          new THREE.MeshBasicMaterial({
-            color: 0x000000,
-            transparent: true,
-            opacity: 0.42,
-            depthWrite: false
-          })
+          new THREE.CircleGeometry(0.95,28),
+          new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.38,depthWrite:false})
         );
-        groundShadowMesh.rotation.x = -Math.PI / 2;
-        groundShadowMesh.position.set(0, 0.04, 0);
-        runnerGroup.add(groundShadowMesh);
-
+        groundShadowMesh.rotation.x=-Math.PI/2; groundShadowMesh.position.set(0,0.04,0); runnerGroup.add(groundShadowMesh);
         scene.add(runnerGroup);
       }
 
       // -------------------- PURSUING GUARDIAN --------------------
       function buildGuardian() {
         guardianGroup = new THREE.Group();
-        const furMat = new THREE.MeshStandardMaterial({ color: 0x1e1b24, roughness: 0.9 });
-        const stoneMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.75 });
-        const eyeMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+        const furMat = new THREE.MeshStandardMaterial({color:0x29231f,roughness:0.98});
+        const furLight = new THREE.MeshStandardMaterial({color:0x514033,roughness:0.95});
+        const stoneMat = new THREE.MeshStandardMaterial({color:0x66645a,roughness:0.88});
+        const darkMat = new THREE.MeshStandardMaterial({color:0x171310,roughness:0.95});
+        const eyeMat = new THREE.MeshStandardMaterial({color:0xff9a16,emissive:0xff5a00,emissiveIntensity:1.5,roughness:0.25});
+        const mouthMat = new THREE.MeshBasicMaterial({color:0x100b09});
+        const beast = new THREE.Group(); guardianGroup.add(beast);
 
-        const body = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.5, 1.4), furMat);
-        body.position.y = 1.75;
-        body.castShadow = true;
-        guardianGroup.add(body);
+        const body = new THREE.Mesh(new THREE.SphereGeometry(1,24,18),furMat);
+        body.position.set(0,1.65,0.12); body.scale.set(0.95,0.9,0.72); body.castShadow=true; beast.add(body);
+        const chest = new THREE.Mesh(new THREE.SphereGeometry(1,20,16),furLight);
+        chest.position.set(0,1.45,-0.38); chest.scale.set(0.72,0.67,0.35); beast.add(chest);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(1,24,18),stoneMat);
+        head.position.set(0,2.25,-0.72); head.scale.set(0.66,0.58,0.58); head.castShadow=true; beast.add(head);
+        const muzzle = new THREE.Mesh(new THREE.SphereGeometry(1,18,14),furLight);
+        muzzle.position.set(0,2.02,-1.17); muzzle.scale.set(0.42,0.27,0.25); beast.add(muzzle);
+        const mouth = new THREE.Mesh(new THREE.SphereGeometry(1,16,12),mouthMat);
+        mouth.position.set(0,1.86,-1.36); mouth.scale.set(0.29,0.11,0.06); beast.add(mouth);
 
-        const head = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 1.0), stoneMat);
-        head.position.set(0, 2.35, -0.65);
-        head.castShadow = true;
-        guardianGroup.add(head);
-
-        [-0.26, 0.26].forEach(ex => {
-          const eye = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.08), eyeMat);
-          eye.position.set(ex, 2.45, -1.16);
-          guardianGroup.add(eye);
+        [-0.28,0.28].forEach(x => {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.105,14,12),eyeMat);
+          eye.position.set(x,2.34,-1.20); beast.add(eye);
+          const brow = new THREE.Mesh(new THREE.SphereGeometry(1,14,10),darkMat);
+          brow.position.set(x,2.49,-1.17); brow.scale.set(0.19,0.07,0.08); beast.add(brow);
+          const tusk = new THREE.Mesh(new THREE.ConeGeometry(0.09,0.32,10),new THREE.MeshStandardMaterial({color:0xe8d9b7,roughness:0.7}));
+          tusk.position.set(x*1.1,1.96,-1.34); tusk.rotation.x=Math.PI; beast.add(tusk);
+        });
+        // Crown-like broken stone ridges make the pursuer recognizable at a distance.
+        [-0.42,-0.14,0.14,0.42].forEach((x,i) => {
+          const ridge = new THREE.Mesh(new THREE.ConeGeometry(0.12,0.42+(i%2)*0.12,7),stoneMat);
+          ridge.position.set(x,2.72,-0.72); ridge.rotation.z=(i-1.5)*0.18; beast.add(ridge);
         });
 
         function makeArm(x) {
-          const pivot = new THREE.Group();
-          pivot.position.set(x, 2.1, 0);
-          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.45, 0.55), furMat);
-          arm.position.y = -0.6;
-          arm.castShadow = true;
-          pivot.add(arm);
-          guardianGroup.add(pivot);
-          return pivot;
+          const pivot = new THREE.Group(); pivot.position.set(x,2.0,0.02);
+          const upper = new THREE.Mesh(new THREE.SphereGeometry(1,16,12),furMat);
+          upper.position.set(0,-0.48,0); upper.scale.set(0.29,0.57,0.31); pivot.add(upper);
+          const fore = new THREE.Mesh(new THREE.SphereGeometry(1,16,12),furLight);
+          fore.position.set(0,-0.94,-0.08); fore.scale.set(0.24,0.42,0.25); pivot.add(fore);
+          const hand = new THREE.Mesh(new THREE.SphereGeometry(1,14,12),darkMat);
+          hand.position.set(0,-1.28,-0.12); hand.scale.set(0.26,0.23,0.27); pivot.add(hand);
+          beast.add(pivot); return pivot;
         }
-        guardianParts.leftArm = makeArm(-1.15);
-        guardianParts.rightArm = makeArm(1.15);
-
-        guardianGroup.position.set(0, 0, 5.2);
+        guardianParts.leftArm=makeArm(-0.91);
+        guardianParts.rightArm=makeArm(0.91);
+        [-0.48,0.48].forEach(x => {
+          const leg = new THREE.Mesh(new THREE.SphereGeometry(1,16,12),furMat);
+          leg.position.set(x,0.65,0.12); leg.scale.set(0.31,0.68,0.34); beast.add(leg);
+        });
+        guardianGroup.position.set(0,0,5.2);
         scene.add(guardianGroup);
       }
 
@@ -1282,41 +1265,6 @@
           floor.receiveShadow = true;
           group.add(floor);
         }
-
-        // Three readable running lanes with worn stone seams, like a premium
-        // third-person temple runner. These are geometry, not a flat image.
-        const seamMat = new THREE.MeshStandardMaterial({
-          color: biomeIdx === 1 ? 0x9a5b36 : (biomeIdx === 2 ? 0x29231e : 0x77745e),
-          roughness: 0.96
-        });
-        [-LANE_WIDTH / 2, LANE_WIDTH / 2].forEach(x => {
-          const seam = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.035, SEGMENT_LENGTH), seamMat);
-          seam.position.set(x, 0.025, 0);
-          seam.receiveShadow = true;
-          group.add(seam);
-        });
-
-        // Repeating transverse joints make the path feel like assembled temple
-        // slabs and give the player a strong sense of forward movement.
-        const jointMat = new THREE.MeshStandardMaterial({ color: 0x38372d, roughness: 1 });
-        for (let z = -SEGMENT_LENGTH / 2 + 2; z < SEGMENT_LENGTH / 2; z += 4) {
-          const joint = new THREE.Mesh(new THREE.BoxGeometry(TRACK_WIDTH - 0.18, 0.025, 0.09), jointMat);
-          joint.position.set(0, 0.035, z);
-          group.add(joint);
-        }
-
-        // Raised carved side borders keep the route visually distinct from the jungle.
-        const edgeMat = new THREE.MeshStandardMaterial({
-          color: biomeIdx === 1 ? 0x8b482b : (biomeIdx === 2 ? 0x51402f : 0x77745a),
-          roughness: 0.9
-        });
-        [-TRACK_WIDTH / 2 + 0.12, TRACK_WIDTH / 2 - 0.12].forEach(x => {
-          const edge = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, SEGMENT_LENGTH), edgeMat);
-          edge.position.set(x, 0.11, 0);
-          edge.castShadow = true;
-          edge.receiveShadow = true;
-          group.add(edge);
-        });
 
         const curbColor = biomeIdx === 0 ? 0x4b5245 : biomeIdx === 1 ? 0x7c3318 : 0x3b2a1e;
         const curbMat = new THREE.MeshStandardMaterial({ color: curbColor, roughness: 0.9 });
@@ -1660,7 +1608,6 @@
         segmentsSpawned = 0;
 
         runnerGroup.position.set(0, 0, 0);
-        runnerGroup.scale.setScalar(1.12);
         runnerParts.bodyPivot.rotation.set(0, 0, 0);
         runnerParts.bodyPivot.scale.set(1, 1, 1);
         runnerParts.bodyPivot.position.set(0, 0, 0);
@@ -2031,8 +1978,8 @@
           runnerParts.leftLeg.rotation.x = -Math.sin(elapsed * 5) * 0.25;
           runnerParts.rightLeg.rotation.x = Math.sin(elapsed * 5) * 0.25;
           animateScarf(12);
-          camera.position.set(Math.sin(elapsed * 0.28) * 0.8, 5.1, 8.8);
-          camera.lookAt(0, 1.45, -19);
+          camera.position.set(Math.sin(elapsed * 0.4) * 1.6, 5.8, 10.2);
+          camera.lookAt(0, 1.8, -12);
           renderer.render(scene, camera);
           return;
         }
@@ -2047,10 +1994,10 @@
 
         const camTargetX = playerX * 0.65 + (Math.random() - 0.5) * shakeIntensity;
         const camTargetY = 6.0 + playerY * 0.35 + (Math.random() - 0.5) * shakeIntensity;
-        camera.position.x += (camTargetX - camera.position.x) * Math.min(1, dt * 7);
-        camera.position.y += ((5.1 + playerY * 0.18) - camera.position.y) * Math.min(1, dt * 6);
-        camera.position.z = 8.8;
-        camera.lookAt(playerX * 0.34, 1.45 + playerY * 0.18, -19);
+        camera.position.x += (camTargetX - camera.position.x) * Math.min(1, dt * 8);
+        camera.position.y += (camTargetY - camera.position.y) * Math.min(1, dt * 8);
+        camera.position.z = 10.2;
+        camera.lookAt(playerX * 0.4, 1.8 + playerY * 0.25, -14);
 
         renderer.render(scene, camera);
       }
@@ -2153,6 +2100,7 @@
         guardianGroup.position.x += (playerX - guardianGroup.position.x) * Math.min(1, dt * 5);
         guardianParts.leftArm.rotation.x = Math.sin(runCycle * 0.9) * 0.7;
         guardianParts.rightArm.rotation.x = -Math.sin(runCycle * 0.9) * 0.7;
+        guardianGroup.position.y = Math.abs(Math.sin(runCycle * 0.45)) * 0.12;
 
         // Recycle track segments
         for (let i = segments.length - 1; i >= 0; i--) {
