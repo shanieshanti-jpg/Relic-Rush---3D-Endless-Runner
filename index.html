@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Relic Rush - 3D Endless Runner | Living Worlds Edition</title>
+  <title>Relic Rush - 3D Endless Runner | Temple Runner V5</title>
   <!-- Tailwind CSS for sleek responsive UI overlays -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Three.js r128 for 3D rendering -->
@@ -1209,7 +1209,9 @@
           foot.position.set(0,-0.58,-0.12); foot.scale.set(0.25,0.17,0.38); hip.add(foot);
           beast.add(hip); guardianParts.legs.push(hip);
         });
-        guardianGroup.position.set(0,0,5.2);
+        // Keep the Guardian behind the runner in the camera composition.
+        guardianGroup.scale.setScalar(0.58);
+        guardianGroup.position.set(0,0,7.0);
         scene.add(guardianGroup);
       }
 
@@ -1348,6 +1350,15 @@
             const cliff = new THREE.Mesh(new THREE.BoxGeometry(6.5, 14 + (idx * 3), SEGMENT_LENGTH * 0.9), cliffMat);
             cliff.position.set(x, 5.5, 0);
             group.add(cliff);
+            const strataMat = new THREE.MeshStandardMaterial({ color: 0xc36a3d, roughness: 1 });
+            for (let layer = 0; layer < 5; layer++) {
+              const band = new THREE.Mesh(new THREE.BoxGeometry(6.58, 0.16, SEGMENT_LENGTH * 0.91), strataMat);
+              band.position.set(x, 1.0 + layer * 2.45, 0.015);
+              band.castShadow = true; group.add(band);
+            }
+            const ledgeMat = new THREE.MeshStandardMaterial({ color: 0x71331f, roughness: 1 });
+            const ledge = new THREE.Mesh(new THREE.BoxGeometry(6.9, 0.34, SEGMENT_LENGTH * 0.94), ledgeMat);
+            ledge.position.set(x, 8.9, 0); group.add(ledge);
 
             const cactus = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 3.0, 8), cactusMat);
             cactus.position.set(x > 0 ? 5.6 : -5.6, 1.5, idx === 0 ? -5 : 5);
@@ -1443,13 +1454,35 @@
             ? new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 })
             : new THREE.MeshStandardMaterial({ map: Textures.stoneBlock, roughness: 0.8 });
 
-          const mesh = isLog
-            ? new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 2.2, 10), obsMat)
-            : new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.15, 0.85), obsMat);
-
-          if (isLog) mesh.rotation.z = Math.PI / 2;
-          mesh.position.set(LANES[lane], isLog ? 0.45 : 0.58, zPos);
-          mesh.castShadow = true;
+          const mesh = new THREE.Group();
+          if (isLog) {
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.52, 2.25, 16), obsMat);
+            trunk.rotation.z = Math.PI / 2;
+            trunk.castShadow = true; trunk.receiveShadow = true; mesh.add(trunk);
+            const ringMat = new THREE.MeshStandardMaterial({ color: 0x2b1a10, roughness: 1 });
+            [-0.78, 0.78].forEach(x => {
+              const ring = new THREE.Mesh(new THREE.TorusGeometry(0.43, 0.035, 7, 18), ringMat);
+              ring.rotation.y = Math.PI / 2; ring.position.x = x; mesh.add(ring);
+            });
+            for (let b = 0; b < 3; b++) {
+              const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.11, 0.65, 7), obsMat);
+              branch.position.set((b - 1) * 0.52, 0.38 + (b % 2) * 0.08, 0.02);
+              branch.rotation.z = (b - 1) * 0.55; mesh.add(branch);
+            }
+          } else {
+            const stone = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.15, 0.85), obsMat);
+            stone.position.y = 0.58; stone.castShadow = true; stone.receiveShadow = true; mesh.add(stone);
+            const capMat = new THREE.MeshStandardMaterial({ color: 0xaaa18a, roughness: 0.94 });
+            const cap = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.12, 0.9), capMat);
+            cap.position.y = 1.16; mesh.add(cap);
+            const runeMat = new THREE.MeshStandardMaterial({ color: 0xd6ad4f, emissive: 0x6d3e08, emissiveIntensity: 0.35, roughness: 0.5 });
+            [-0.55, 0, 0.55].forEach(x => {
+              const rune = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.42, 0.035), runeMat);
+              rune.position.set(x, 0.61, -0.445); mesh.add(rune);
+            });
+          }
+          mesh.position.set(LANES[lane], isLog ? 0.45 : 0, zPos);
+          mesh.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
           scene.add(mesh);
 
           obstacles.push({
@@ -1467,17 +1500,27 @@
             color: biomeIdx === 1 ? 0x5c2614 : 0x3b4d34,
             roughness: 0.85
           });
-          const mesh = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.4, 0.7), archMat);
-          mesh.position.set(LANES[lane], 2.1, zPos);
-          mesh.castShadow = true;
-          scene.add(mesh);
-
-          const supMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.9 });
-          [-1.15, 1.15].forEach(sx => {
-            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.26, 2.8, 0.4), supMat);
-            leg.position.set(sx, -0.7, 0);
-            mesh.add(leg);
+          const mesh = new THREE.Group();
+          const beam = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.48, 0.72), archMat);
+          beam.position.y = 2.1; mesh.add(beam);
+          const supMat = new THREE.MeshStandardMaterial({ color: 0x88765b, roughness: 0.92 });
+          [-1.12, 1.12].forEach((sx, i) => {
+            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.75, 0.42), supMat);
+            leg.position.set(sx, 0.68, 0); mesh.add(leg);
+            const foot = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.22, 0.58), archMat);
+            foot.position.set(sx, -0.58, 0); mesh.add(foot);
+            const cap = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.55), archMat);
+            cap.position.set(sx, 2.52, 0); mesh.add(cap);
+            const chainMat = new THREE.MeshStandardMaterial({ color: 0x9b875c, metalness: 0.65, roughness: 0.45 });
+            for (let c = 0; c < 3; c++) {
+              const link = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.018, 5, 9), chainMat);
+              link.position.set(sx * 0.65, 1.76 - c * 0.19, 0.38);
+              link.rotation.x = Math.PI / 2; mesh.add(link);
+            }
           });
+          mesh.position.set(LANES[lane], 0, zPos);
+          mesh.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+          scene.add(mesh);
 
           obstacles.push({
             type: 'high', mesh, lane, x: LANES[lane], z: zPos,
@@ -1494,9 +1537,19 @@
             map: biomeIdx === 1 ? Textures.canyonWall : Textures.stoneBlock,
             roughness: 0.85
           });
-          const mesh = new THREE.Mesh(new THREE.DodecahedronGeometry(1.15, 0), rockMat);
-          mesh.position.set(LANES[blockedLane], 1.15, zPos);
-          mesh.castShadow = true;
+          const mesh = new THREE.Group();
+          const boulder = new THREE.Mesh(new THREE.DodecahedronGeometry(1.08, 1), rockMat);
+          boulder.position.y = 1.05; boulder.scale.set(1.0, 1.12, 0.92); mesh.add(boulder);
+          const crackMat = new THREE.MeshStandardMaterial({ color: biomeIdx === 2 ? 0x41cde4 : 0x4b3c30, emissive: biomeIdx === 2 ? 0x087b99 : 0x000000, emissiveIntensity: 0.55, roughness: 0.55 });
+          for (let k = 0; k < 4; k++) {
+            const shard = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.48 + (k % 2) * 0.18, 6), crackMat);
+            shard.position.set((k - 1.5) * 0.36, 1.75 + (k % 2) * 0.12, -0.18);
+            shard.rotation.z = (k - 1.5) * 0.22; mesh.add(shard);
+          }
+          const base = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.95, 0.2, 12), crackMat);
+          base.position.y = 0.16; mesh.add(base);
+          mesh.position.set(LANES[blockedLane], 0, zPos);
+          mesh.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
           scene.add(mesh);
 
           obstacles.push({
@@ -1644,7 +1697,7 @@
         runnerParts.bodyPivot.rotation.set(0, 0, 0);
         runnerParts.bodyPivot.scale.set(1, 1, 1);
         runnerParts.bodyPivot.position.set(0, 0, 0);
-        guardianGroup.position.set(0, 0, 5.2);
+        guardianGroup.position.set(0, 0, 7.0);
 
         for (let i = 0; i < VISIBLE_SEGMENTS; i++) {
           createSegment(-i * SEGMENT_LENGTH, i < 2);
@@ -2140,7 +2193,7 @@
         }
 
         // Pursuing guardian
-        const guardianTargetZ = stumbleTimer > 0 ? 2.15 : 5.4;
+        const guardianTargetZ = stumbleTimer > 0 ? 4.0 : 7.0;
         guardianGroup.position.z += (guardianTargetZ - guardianGroup.position.z) * Math.min(1, dt * 4);
         guardianGroup.position.x += (playerX - guardianGroup.position.x) * Math.min(1, dt * 5);
         guardianParts.leftArm.rotation.x = Math.sin(runCycle * 0.9) * 0.7;
