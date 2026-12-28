@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Relic Rush - 3D Endless Runner | Atmosphere Edition V6</title>
+  <title>Relic Rush - 3D Endless Runner | Character & Guardian Edition V7</title>
   <!-- Tailwind CSS for sleek responsive UI overlays -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Three.js r128 for 3D rendering -->
@@ -911,13 +911,13 @@
       function initScene() {
         const canvas = document.getElementById('game-canvas');
         renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.outputEncoding = THREE.sRGBEncoding;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.12;
+        renderer.toneMappingExposure = 1.16;
 
         scene = new THREE.Scene();
         scene.fog = new THREE.Fog(BIOMES[0].fogColor, BIOMES[0].fogNear, BIOMES[0].fogFar);
@@ -1122,6 +1122,53 @@
           bodyPivot.add(tail); scarfSegments.push(tail);
         }
 
+        // V7 explorer detailing: stitched harness, utility gear and reinforced clothing.
+        const strapMat = mat(0x3d281b, 0.94);
+        const stitchMat = mat(0xd8b77b, 0.72);
+        const canvasMat = mat(0x9b713e, 0.92);
+        // Crossed leather harness straps over the shoulders and backpack.
+        [-1, 1].forEach(side => {
+          const strap = link(bodyPivot, strapMat,
+            [side * 0.25, 1.68, -0.19], [side * 0.17, 1.02, -0.24], 0.055, 0.055, 10);
+          strap.scale.z = 0.72;
+          const stitch = link(bodyPivot, stitchMat,
+            [side * 0.25, 1.65, -0.245], [side * 0.17, 1.08, -0.29], 0.009, 0.009, 6);
+        });
+        // Backpack top roll, side pockets and front flap buckles.
+        ellipsoid(bodyPivot, canvasMat, [0, 1.76, 0.40], [0.25, 0.12, 0.18], 16);
+        [-1, 1].forEach(side => {
+          const pouch = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.19, 5, 10), packMat);
+          pouch.position.set(side * 0.34, 1.30, 0.40);
+          pouch.rotation.z = side * -0.12;
+          pouch.castShadow = true; bodyPivot.add(pouch);
+          const pouchFlap = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.07, 0.035), canvasMat);
+          pouchFlap.position.set(side * 0.34, 1.40, 0.49); bodyPivot.add(pouchFlap);
+          const rivet = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), metalMat);
+          rivet.position.set(side * 0.34, 1.40, 0.515); bodyPivot.add(rivet);
+        });
+        // Utility belt pouches and visible brass hardware.
+        [-0.25, 0.25].forEach(side => {
+          const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 0.12), packMat);
+          pouch.position.set(side, 0.94, -0.19); pouch.castShadow = true; bodyPivot.add(pouch);
+          const flap = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.07, 0.14), canvasMat);
+          flap.position.set(side, 1.06, -0.19); bodyPivot.add(flap);
+          const button = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), metalMat);
+          button.position.set(side, 1.055, -0.27); bodyPivot.add(button);
+        });
+        // Reinforced knee pads and stitched boot cuffs.
+        [-0.19, 0.19].forEach(side => {
+          const kneePad = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), canvasMat);
+          kneePad.position.set(side, 0.56, -0.145);
+          kneePad.scale.set(0.12, 0.13, 0.055); bodyPivot.add(kneePad);
+          const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.025, 7, 14), leatherDark);
+          cuff.position.set(side, 0.13, 0.0); cuff.rotation.x = Math.PI / 2; bodyPivot.add(cuff);
+        });
+        // Small stitched panels on the hat crown.
+        for (let seam = -1; seam <= 1; seam++) {
+          const stitch = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.18, 0.012), hatDark);
+          stitch.position.set(seam * 0.11, 2.57, 0.29); bodyPivot.add(stitch);
+        }
+
         // Two-joint arm rig: shoulder -> elbow -> wrist, with rounded anatomy.
         function makeArm(x) {
           const shoulder = new THREE.Group();
@@ -1215,6 +1262,41 @@
           ridge.position.set(x,2.72,-0.72); ridge.rotation.z=(i-1.5)*0.18; beast.add(ridge);
         });
 
+        // V7 Guardian armour: weathered temple-stone plates and engraved gold seams.
+        const armorMat = new THREE.MeshStandardMaterial({ color: 0x51483b, roughness: 0.9, metalness: 0.12 });
+        const runeMat = new THREE.MeshStandardMaterial({ color: 0xc28a35, emissive: 0x6a3308, emissiveIntensity: 0.48, metalness: 0.55, roughness: 0.48 });
+        [-0.62, 0.62].forEach(side => {
+          const shoulderPlate = new THREE.Mesh(new THREE.DodecahedronGeometry(0.39, 1), armorMat);
+          shoulderPlate.position.set(side, 2.03, -0.04);
+          shoulderPlate.scale.set(1.05, 0.62, 0.78);
+          shoulderPlate.rotation.z = side * -0.18;
+          shoulderPlate.castShadow = true; beast.add(shoulderPlate);
+          const runeLine = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.34, 0.025), runeMat);
+          runeLine.position.set(side, 2.05, -0.36); beast.add(runeLine);
+          // Short jagged fur/stone spines along the shoulder silhouette.
+          for (let n = 0; n < 3; n++) {
+            const spine = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.34, 7), furLight);
+            spine.position.set(side * (0.72 + n * 0.09), 2.30 - n * 0.16, 0.12 + n * 0.12);
+            spine.rotation.z = side * -0.72; beast.add(spine);
+          }
+        });
+        // Layered chest guard and ancient medallion.
+        const chestGuard = new THREE.Mesh(new THREE.DodecahedronGeometry(0.48, 1), armorMat);
+        chestGuard.position.set(0, 1.52, -0.69);
+        chestGuard.scale.set(0.88, 0.76, 0.25); beast.add(chestGuard);
+        const medallion = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.035, 8, 18), runeMat);
+        medallion.position.set(0, 1.55, -0.96); beast.add(medallion);
+        const medallionCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.095, 0), eyeMat);
+        medallionCore.position.set(0, 1.55, -0.98); beast.add(medallionCore);
+        // Stone cheek ridges and nose bridge strengthen the creature's face silhouette.
+        [-1, 1].forEach(side => {
+          const cheek = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 0), stoneMat);
+          cheek.position.set(side * 0.48, 2.08, -1.04);
+          cheek.scale.set(1.0, 0.72, 0.65); beast.add(cheek);
+        });
+        const noseBridge = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.28, 0.13), darkMat);
+        noseBridge.position.set(0, 2.18, -1.27); beast.add(noseBridge);
+
         function makeArm(x) {
           const pivot = new THREE.Group(); pivot.position.set(x,2.0,0.02);
           const upper = new THREE.Mesh(new THREE.SphereGeometry(1,16,12),furMat);
@@ -1223,6 +1305,12 @@
           fore.position.set(0,-0.94,-0.08); fore.scale.set(0.24,0.42,0.25); pivot.add(fore);
           const hand = new THREE.Mesh(new THREE.SphereGeometry(1,14,12),darkMat);
           hand.position.set(0,-1.28,-0.12); hand.scale.set(0.26,0.23,0.27); pivot.add(hand);
+          const clawMat = new THREE.MeshStandardMaterial({ color: 0xc9bea4, roughness: 0.62 });
+          [-0.14, 0, 0.14].forEach((cx, i) => {
+            const claw = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.22, 8), clawMat);
+            claw.position.set(cx, -1.45, -0.28);
+            claw.rotation.x = -0.25; pivot.add(claw);
+          });
           beast.add(pivot); return pivot;
         }
         guardianParts.leftArm=makeArm(-0.91);
