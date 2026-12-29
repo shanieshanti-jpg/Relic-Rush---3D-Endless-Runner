@@ -110,7 +110,7 @@
       transition: opacity 0.3s ease;
     }
 
-    /* Gold range slider for 1-2500 Level Selector */
+    /* Gold range slider for 1-100 Level Selector */
     input[type="range"].gold-slider {
       -webkit-appearance: none;
       appearance: none;
@@ -171,7 +171,7 @@
   </div>
   <div id="boss-hud" class="fixed top-16 left-1/2 -translate-x-1/2 z-30 hidden w-[min(88vw,430px)] pointer-events-none">
     <div class="battle-panel rounded-2xl p-3 text-center">
-      <div class="font-title text-amber-300 text-xs tracking-widest">ANCIENT JUNGLE GUARDIAN</div>
+      <div id="boss-name-label" class="font-title text-amber-300 text-xs tracking-widest">ANCIENT JUNGLE GUARDIAN</div>
       <div class="flex justify-between text-[10px] text-slate-200 mt-2 mb-1"><span id="boss-phase-label">PHASE 1 • AWAKENING</span><span id="boss-health-label">300 / 300</span></div>
       <div class="boss-health-track"><div id="boss-health-fill"></div></div>
       <div class="flex justify-between text-[10px] text-slate-200 mt-2 mb-1"><span>EXPLORER HEALTH</span><span id="player-health-label">100%</span></div>
@@ -228,7 +228,7 @@
       <!-- Top-Center: Live Level Progress Bar (Desktop) -->
       <div class="hidden md:flex flex-col items-center hud-pill rounded-2xl px-4 py-2 min-w-[230px] pointer-events-auto">
         <div class="w-full flex items-center justify-between text-[11px] font-bold uppercase tracking-wider mb-1">
-          <span id="hud-level" class="text-amber-400 font-title">LVL 1 / 2500</span>
+          <span id="hud-level" class="text-amber-400 font-title">LVL 1 / 100</span>
           <span id="hud-goal" class="text-slate-300 tabular-nums">0 / 180m</span>
         </div>
         <div class="w-full h-2.5 bg-slate-900/90 rounded-full overflow-hidden border border-slate-700">
@@ -268,7 +268,7 @@
     <div class="md:hidden px-3 -mt-1">
       <div class="hud-pill rounded-xl px-3 py-1.5 w-full">
         <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider mb-1">
-          <span id="hud-level-mobile" class="text-amber-400 font-title">LVL 1 / 2500</span>
+          <span id="hud-level-mobile" class="text-amber-400 font-title">LVL 1 / 100</span>
           <span id="hud-goal-mobile" class="text-slate-300 tabular-nums">0 / 180m</span>
         </div>
         <div class="w-full h-1.5 bg-slate-900/90 rounded-full overflow-hidden border border-slate-700">
@@ -310,7 +310,7 @@
         RELIC RUSH
       </h1>
       <p class="text-xs sm:text-sm text-amber-200/80 tracking-[0.2em] uppercase font-semibold mt-1 mb-6">
-        2,500 Levels • Temple • Canyon • Mine
+        5 Missions • 100 Levels • 20 Levels Per Mission
       </p>
 
       <!-- Play Button -->
@@ -320,7 +320,7 @@
 
       <!-- Select Level Button -->
       <button id="open-levels-btn" class="w-full py-2.5 rounded-2xl bg-slate-800/90 hover:bg-slate-700/90 border border-amber-500/40 text-amber-300 font-bold text-sm tracking-wider uppercase mb-5 transition">
-        🗺️ Select Level (1 – 2500)
+        🗺️ Select Level (1 – 100) • 20 per mission
       </button>
 
       <!-- Controls Legend -->
@@ -350,17 +350,17 @@
       </div>
 
       <p class="text-xs text-slate-300 mb-4">
-        Jump to any level from <span class="text-amber-300 font-bold">1</span> to <span class="text-amber-300 font-bold">2,500</span>.
+        Jump to any level from <span class="text-amber-300 font-bold">1</span> to <span class="text-amber-300 font-bold">100</span>.
         Highest unlocked: <span id="highest-unlocked-label" class="text-amber-400 font-bold">Level 1</span>
       </p>
 
       <div class="bg-slate-900/80 border border-slate-700 rounded-2xl p-4 mb-4">
         <div class="flex items-center justify-between mb-2">
           <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Chosen Level</span>
-          <input id="level-number-input" type="number" min="1" max="2500" value="1"
+          <input id="level-number-input" type="number" min="1" max="100" value="1"
             class="w-24 text-center bg-slate-800 border border-amber-500/50 rounded-xl px-2 py-1 text-lg font-extrabold text-amber-300 tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-400" />
         </div>
-        <input id="level-range-slider" type="range" min="1" max="2500" value="1" class="gold-slider w-full mb-3" />
+        <input id="level-range-slider" type="range" min="1" max="100" value="1" class="gold-slider w-full mb-3" />
 
         <div class="grid grid-cols-3 gap-2 text-[11px]">
           <div class="bg-slate-800/80 rounded-xl p-2 border border-slate-700">
@@ -378,14 +378,13 @@
         </div>
       </div>
 
-      <!-- Quick Jump Presets -->
-      <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 mb-5">
-        <button data-jump="1" class="lvl-preset py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200">1</button>
-        <button data-jump="100" class="lvl-preset py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200">100</button>
-        <button data-jump="500" class="lvl-preset py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200">500</button>
-        <button data-jump="1000" class="lvl-preset py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200">1000</button>
-        <button data-jump="2000" class="lvl-preset py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200">2000</button>
-        <button data-jump="2500" class="lvl-preset py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-xs font-bold text-amber-300">2500</button>
+      <!-- Mission milestone shortcuts -->
+      <div class="grid grid-cols-5 gap-1.5 mb-5">
+        <button data-jump="1" class="lvl-preset py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200">M1</button>
+        <button data-jump="21" class="lvl-preset py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200">M2</button>
+        <button data-jump="41" class="lvl-preset py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200">M3</button>
+        <button data-jump="61" class="lvl-preset py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200">M4</button>
+        <button data-jump="81" class="lvl-preset py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-xs font-bold text-amber-300">M5</button>
       </div>
 
       <button id="start-selected-level-btn" class="gold-btn w-full py-3.5 rounded-2xl font-title font-black text-lg tracking-widest uppercase">
@@ -546,7 +545,7 @@
 
       const COINS_PER_POWERUP = 15;
       const MAGNET_DURATION = 8.0;
-      const MAX_LEVELS = 2500;
+      const MAX_LEVELS = 100;
 
       const BIOMES = [
         {
@@ -592,14 +591,17 @@
 
       function getLevelConfig(lvl) {
         const clamped = Math.max(1, Math.min(MAX_LEVELS, Math.floor(lvl) || 1));
-        const tier = (clamped - 1) / (MAX_LEVELS - 1);
-        const targetDistance = Math.round(180 + Math.pow(tier, 0.85) * 620 + ((clamped % 7) * 15));
-        const coinGoal = Math.round(12 + tier * 55);
-        const startSpeed = Math.min(MAX_SPEED - 6, BASE_SPEED + tier * 18);
-        const biomeIdx = Math.floor((clamped - 1) / 3) % BIOMES.length;
-        const obstacleChance = Math.min(0.86, 0.52 + tier * 0.34);
-        const gapChance = Math.min(0.24, 0.08 + tier * 0.16);
-        return { level: clamped, targetDistance, coinGoal, startSpeed, biomeIdx, obstacleChance, gapChance };
+        const missionIndex = getMissionNumber(clamped) - 1;
+        const localLevel = getMissionLevel(clamped);
+        const difficulty = getDifficultyFactor(clamped);
+        // Each mission starts gentler than its predecessor's final stretch, then ramps up level by level.
+        const targetDistance = Math.round(175 + difficulty * 255 + localLevel * 1.8);
+        const coinGoal = Math.round(10 + difficulty * 28 + localLevel * 0.35);
+        const startSpeed = Math.min(MAX_SPEED - 3, BASE_SPEED + difficulty * 20);
+        const biomeIdx = missionIndex % BIOMES.length;
+        const obstacleChance = Math.min(0.84, 0.36 + difficulty * 0.48);
+        const gapChance = Math.min(0.22, 0.035 + difficulty * 0.19);
+        return { level: clamped, mission: missionIndex + 1, localLevel, difficulty, targetDistance, coinGoal, startSpeed, biomeIdx, obstacleChance, gapChance };
       }
 
       // -------------------- WEB AUDIO SYNTHESIZER --------------------
@@ -920,7 +922,8 @@
       const particles = [];
 
       let gameState = 'menu'; // 'menu' | 'playing' | 'paused' | 'gameover' | 'levelcomplete'
-      let highestUnlockedLevel = parseInt(safeGetStorage('relic_rush_highest_level', '1'), 10) || 1;
+      let highestUnlockedLevel = Math.max(1, Math.min(MAX_LEVELS, parseInt(safeGetStorage('relic_rush_highest_level', '1'), 10) || 1));
+      safeSetStorage('relic_rush_highest_level', highestUnlockedLevel);
       let currentLevel = highestUnlockedLevel;
       let levelCfg = getLevelConfig(currentLevel);
       let levelStumbles = 0;
@@ -955,7 +958,24 @@
       let bossAttackClock = 0, bossTelegraph = 0, bossTargetLane = 1;
       let bossAttackCooldown = 0, playerInvulnerable = 0, bossPhase = 1;
       let missionStage = 0, battleElapsed = 0, combatActionTimer = 0;
+      const LEVELS_PER_MISSION = 20;
       const MISSION_STAGES = ['EXPLORE', 'SURVIVE', 'PREPARE FOR BATTLE', 'BOSS ENCOUNTER', 'MISSION COMPLETE'];
+      const MISSIONS = [
+        { name: 'LOST JUNGLE', boss: 'ANCIENT JUNGLE GUARDIAN', difficulty: 'EASY → MEDIUM' },
+        { name: 'FORGOTTEN TEMPLE', boss: 'STONE TEMPLE BEAST', difficulty: 'MEDIUM → HARD' },
+        { name: 'VOLCANIC RUINS', boss: 'INFERNO GUARDIAN', difficulty: 'HARD → VERY HARD' },
+        { name: 'FROZEN WILDERNESS', boss: 'FROST TITAN', difficulty: 'VERY HARD → EXTREME' },
+        { name: 'CURSED RELIC REALM', boss: 'ANCIENT RELIC KING', difficulty: 'EXTREME → LEGENDARY' }
+      ];
+      function getMissionNumber(level) { return Math.min(5, Math.ceil(level / LEVELS_PER_MISSION)); }
+      function getMissionLevel(level) { return ((level - 1) % LEVELS_PER_MISSION) + 1; }
+      function isBossLevel(level) { return getMissionLevel(level) === LEVELS_PER_MISSION; }
+      function getMissionData(level) { return MISSIONS[getMissionNumber(level) - 1]; }
+      function getDifficultyFactor(level) {
+        const missionIndex = getMissionNumber(level) - 1;
+        const withinMission = (getMissionLevel(level) - 1) / 19;
+        return Math.min(0.92, missionIndex * 0.17 + withinMission * 0.16);
+      }
 
 
       // -------------------- THREE.JS INIT --------------------
@@ -1926,6 +1946,7 @@
         document.getElementById('boss-hud').classList.add('hidden');
         document.getElementById('battle-controls').classList.add('hidden');
         updateMissionStage(0);
+        document.getElementById('mission-stage-name').textContent = 'EXPLORE';
 
         runnerGroup.position.set(0, 0, 0);
         runnerParts.bodyPivot.rotation.set(0, 0, 0);
@@ -2098,7 +2119,7 @@
         gameState = 'playing';
         hideAllOverlays();
         document.getElementById('hud').classList.remove('hidden');
-        showBiomeToast(`LVL ${currentLevel} • ${BIOMES[levelCfg.biomeIdx].name}`);
+        showBiomeToast(`MISSION ${levelCfg.mission} • ${getMissionData(currentLevel).name} • LEVEL ${levelCfg.localLevel}/20`);
         lastTime = performance.now();
       }
 
@@ -2119,14 +2140,12 @@
 
 
       function updateMissionStage(stage) {
-        if (stage < 0 || stage > 3) return;
-        if (missionStage !== stage) {
-          missionStage = stage;
-          const box = document.getElementById('mission-stage');
-          box.classList.remove('hidden');
-          document.getElementById('mission-stage-name').textContent = MISSION_STAGES[stage];
-          document.getElementById('mission-stage-count').textContent = `STAGE ${stage + 1} / 5`;
-        }
+        if (stage < 0 || stage > 4) return;
+        missionStage = stage;
+        const box = document.getElementById('mission-stage');
+        box.classList.remove('hidden');
+        document.getElementById('mission-stage-name').textContent = MISSION_STAGES[stage];
+        document.getElementById('mission-stage-count').textContent = `MISSION ${getMissionNumber(currentLevel)}: ${getMissionData(currentLevel).name} • LEVEL ${getMissionLevel(currentLevel)}/20 • STAGE ${stage + 1}/5`;
       }
 
       function startBossBattle() {
@@ -2137,8 +2156,11 @@
         document.getElementById('boss-hud').classList.remove('hidden');
         document.getElementById('battle-controls').classList.remove('hidden');
         document.getElementById('boss-warning').textContent = 'DODGE • ATTACK • USE YOUR ENERGY!';
+        const missionIndex = getMissionNumber(currentLevel) - 1;
+        bossMaxHealth = 240 + missionIndex * 110;
         bossHealth = bossMaxHealth;
         playerHealth = 100;
+        document.getElementById('boss-name-label').textContent = getMissionData(currentLevel).boss;
         bossPhase = 1;
         bossAttackClock = 2.2;
         bossTelegraph = 0;
@@ -2159,7 +2181,8 @@
         document.getElementById('boss-health-label').textContent = `${Math.max(0, Math.ceil(bossHealth))} / ${bossMaxHealth}`;
         document.getElementById('player-health-fill').style.width = `${Math.max(0, playerHealth)}%`;
         document.getElementById('player-health-label').textContent = `${Math.max(0, Math.ceil(playerHealth))}%`;
-        const phase = bossHealth > 200 ? 1 : bossHealth > 100 ? 2 : 3;
+        const bossPct = bossHealth / bossMaxHealth;
+        const phase = bossPct > 0.66 ? 1 : bossPct > 0.33 ? 2 : 3;
         bossPhase = phase;
         document.getElementById('boss-phase-label').textContent =
           phase === 1 ? 'PHASE 1 • AWAKENING' : phase === 2 ? 'PHASE 2 • FURY' : 'PHASE 3 • RAGE';
@@ -2171,7 +2194,7 @@
       function playerAttack() {
         if (gameState !== 'boss' || bossAttackCooldown > 0) return;
         bossAttackCooldown = 0.48;
-        const damage = bossPhase === 3 ? 16 : 20;
+        const damage = Math.round(bossMaxHealth * (bossPhase === 3 ? 0.055 : 0.065));
         bossHealth = Math.max(0, bossHealth - damage);
         score += 60;
         spawnParticles(new THREE.Vector3(0, 1.8, -4.7), 0xfbbf24, 12);
@@ -2184,7 +2207,7 @@
       function playerSpecial() {
         if (gameState !== 'boss' || powerCharge < 5) return;
         powerCharge -= 5;
-        bossHealth = Math.max(0, bossHealth - 58);
+        bossHealth = Math.max(0, bossHealth - Math.round(bossMaxHealth * 0.19));
         spawnParticles(new THREE.Vector3(0, 2.0, -4.8), 0x38bdf8, 34);
         spawnParticles(new THREE.Vector3(0, 1.5, -4.8), 0xfbbf24, 22);
         document.getElementById('boss-warning').textContent = 'ANCIENT ENERGY BLAST!';
@@ -2197,7 +2220,8 @@
         bossAttackCooldown = Math.max(0, bossAttackCooldown - dt);
         playerInvulnerable = Math.max(0, playerInvulnerable - dt);
         combatActionTimer = Math.max(0, combatActionTimer - dt);
-        const phase = bossHealth > 200 ? 1 : bossHealth > 100 ? 2 : 3;
+        const bossPct = bossHealth / bossMaxHealth;
+        const phase = bossPct > 0.66 ? 1 : bossPct > 0.33 ? 2 : 3;
         bossPhase = phase;
         const targetX = LANES[currentLane];
         playerX += (targetX - playerX) * Math.min(1, dt * 13);
@@ -2224,7 +2248,9 @@
           if (bossTelegraph <= 0) {
             const evaded = currentLane !== bossTargetLane || isJumping || isSliding || playerInvulnerable > 0;
             if (!evaded) {
-              playerHealth = Math.max(0, playerHealth - (phase === 3 ? 34 : phase === 2 ? 27 : 22));
+              const missionRank = getMissionNumber(currentLevel) - 1;
+              const hitDamage = 16 + missionRank * 3 + (phase - 1) * 5;
+              playerHealth = Math.max(0, playerHealth - hitDamage);
               playerInvulnerable = 0.9;
               document.getElementById('danger-vignette').style.opacity = '0.9';
               setTimeout(() => { const v = document.getElementById('danger-vignette'); if (v) v.style.opacity = '0'; }, 240);
@@ -2235,13 +2261,14 @@
               score += 35;
               powerCharge = Math.min(COINS_PER_POWERUP, powerCharge + 1);
             }
-            bossAttackClock = phase === 3 ? 2.0 : phase === 2 ? 2.6 : 3.2;
+            const missionRank = getMissionNumber(currentLevel) - 1;
+            bossAttackClock = Math.max(1.15, (phase === 3 ? 2.15 : phase === 2 ? 2.8 : 3.45) - missionRank * 0.22);
           }
         } else {
           bossAttackClock -= dt;
           if (bossAttackClock <= 0) {
             bossTargetLane = Math.floor(Math.random() * 3);
-            bossTelegraph = phase === 3 ? 0.72 : phase === 2 ? 0.95 : 1.2;
+            bossTelegraph = Math.max(0.48, (phase === 3 ? 0.72 : phase === 2 ? 0.95 : 1.2) - (getMissionNumber(currentLevel) - 1) * 0.055);
             document.getElementById('boss-warning').textContent = 'THE GUARDIAN IS PREPARING A STRIKE!';
           }
         }
@@ -2258,7 +2285,7 @@
         document.getElementById('boss-hud').classList.add('hidden');
         document.getElementById('battle-controls').classList.add('hidden');
         document.getElementById('mission-stage-name').textContent = MISSION_STAGES[4];
-        document.getElementById('mission-stage-count').textContent = 'STAGE 5 / 5';
+        document.getElementById('mission-stage-count').textContent = `MISSION ${getMissionNumber(currentLevel)}: ${getMissionData(currentLevel).name} • LEVEL 20/20 • STAGE 5/5`;
         missionStage = 4;
         guardianGroup.scale.set(1, 1, 1);
         guardianGroup.position.set(0, 0, 7);
@@ -2301,14 +2328,16 @@
 
         document.getElementById('hud').classList.add('hidden');
         document.getElementById('lc-title').textContent =
-          currentLevel >= MAX_LEVELS ? 'ALL 2500 CLEARED!' : `LEVEL ${currentLevel} COMPLETE`;
+          currentLevel >= MAX_LEVELS ? 'ALL 5 MISSIONS CLEARED!' :
+          isBossLevel(currentLevel) ? `MISSION ${getMissionNumber(currentLevel)}: ${getMissionData(currentLevel).name} COMPLETE!` : `LEVEL ${currentLevel} COMPLETE`;
         document.getElementById('lc-stars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
         document.getElementById('lc-score').textContent = finalScore.toLocaleString();
         document.getElementById('lc-coins').textContent = `${coinCount} / ${levelCfg.coinGoal}`;
         document.getElementById('start-best').textContent = bestScore.toLocaleString();
-        document.getElementById('play-btn').textContent = `PLAY LEVEL ${highestUnlockedLevel}`;
+        document.getElementById('play-btn').textContent = `PLAY LEVEL ${highestUnlockedLevel} / 100`;
         document.getElementById('next-level-btn').textContent =
-          currentLevel >= MAX_LEVELS ? 'Replay Level 2500' : `Next Level (${currentLevel + 1}) →`;
+          currentLevel >= MAX_LEVELS ? 'Replay Final Mission' :
+          currentLevel % LEVELS_PER_MISSION === 19 ? `Next: Mission ${getMissionNumber(currentLevel + 1)} • Level ${currentLevel + 1} →` : `Next Level (${currentLevel + 1}) →`;
 
         const lc = document.getElementById('level-complete-screen');
         lc.classList.remove('hidden');
@@ -2349,9 +2378,9 @@
         const cfg = getLevelConfig(clamped);
         document.getElementById('level-number-input').value = clamped;
         document.getElementById('level-range-slider').value = clamped;
-        document.getElementById('meta-biome').textContent = BIOMES[cfg.biomeIdx].short;
+        document.getElementById('meta-biome').textContent = `M${cfg.mission} ${getMissionData(clamped).name}`;
         document.getElementById('meta-dist').textContent = `${cfg.targetDistance}m`;
-        document.getElementById('meta-coins').textContent = cfg.coinGoal;
+        document.getElementById('meta-coins').textContent = `${cfg.coinGoal} · ${cfg.difficulty < 0.25 ? 'Easy' : cfg.difficulty < 0.5 ? 'Medium' : cfg.difficulty < 0.72 ? 'Hard' : 'Extreme'}`;
         document.getElementById('highest-unlocked-label').textContent = `Level ${highestUnlockedLevel}`;
       }
 
@@ -2380,7 +2409,7 @@
 
       // Bind Buttons
       document.getElementById('start-best').textContent = bestScore.toLocaleString();
-      document.getElementById('play-btn').textContent = `PLAY LEVEL ${highestUnlockedLevel}`;
+      document.getElementById('play-btn').textContent = `PLAY LEVEL ${highestUnlockedLevel} / 100`;
 
       document.getElementById('play-btn').addEventListener('click', () => startGame(highestUnlockedLevel));
       document.getElementById('play-again-btn').addEventListener('click', () => startGame(currentLevel));
@@ -2639,6 +2668,13 @@
           groundShadowMesh.position.y = -playerY + 0.04;
         }
 
+        // Mission progression: every mission has 20 levels; only level 20 opens its boss arena.
+        if (gameState === 'playing' && missionStage < 3) {
+          const progress = distance / levelCfg.targetDistance;
+          const prepStage = progress < 0.38 ? 0 : progress < 0.76 ? 1 : 2;
+          if (prepStage !== missionStage) updateMissionStage(prepStage);
+        }
+
         // Finish Gate spawning
         const distRemaining = levelCfg.targetDistance - distance;
         if (!finishGateSpawned && distRemaining <= 95) {
@@ -2648,7 +2684,13 @@
         if (finishGateMesh) {
           finishGateMesh.position.z += moveZ;
           if (distance >= levelCfg.targetDistance && missionStage !== 4) {
-            startBossBattle();
+            if (isBossLevel(currentLevel)) {
+              startBossBattle();
+            } else {
+              document.getElementById('mission-stage-name').textContent = 'LEVEL COMPLETE';
+              document.getElementById('mission-stage-count').textContent = `MISSION ${getMissionNumber(currentLevel)} • LEVEL ${getMissionLevel(currentLevel)}/20`;
+              triggerLevelComplete();
+            }
             return;
           }
         }
