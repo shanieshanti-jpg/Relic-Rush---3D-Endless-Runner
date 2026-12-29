@@ -504,6 +504,32 @@
     (function () {
       'use strict';
 
+      // Early, delegated menu controls. These are registered before the rest
+      // of the game initializes, so a later setup error cannot leave the menu inert.
+      document.addEventListener('click', function (event) {
+        const button = event.target && event.target.closest
+          ? event.target.closest('#play-btn, #open-levels-btn')
+          : null;
+        if (!button) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        try {
+          if (button.id === 'play-btn') {
+            if (typeof startGame === 'function') startGame(highestUnlockedLevel || 1);
+          } else if (button.id === 'open-levels-btn') {
+            if (typeof openLevelModal === 'function') openLevelModal();
+          }
+        } catch (error) {
+          console.error('Menu action failed:', error);
+          const banner = document.getElementById('error-banner');
+          if (banner) {
+            banner.classList.remove('hidden');
+            const message = banner.querySelector('p');
+            if (message) message.textContent = 'The game could not enter the level. Please refresh the page. Details: ' + (error && error.message ? error.message : 'Unknown error');
+          }
+        }
+      }, true);
+
       // -------------------- SANDBOX-SAFE STORAGE --------------------
       function safeGetStorage(key, fallback) {
         try {
@@ -2112,7 +2138,7 @@
           if (banner) {
             banner.classList.remove('hidden');
             const message = banner.querySelector('p');
-            if (message) message.textContent = 'The game controls are ready, but the 3D engine could not load. Check your internet connection, then refresh the page.';
+            if (message) message.textContent = 'The Play button is working, but the 3D engine has not loaded. Check your internet connection and refresh. If this keeps happening, send the game error message.';
           }
           return;
         }
@@ -2416,13 +2442,11 @@
       document.getElementById('start-best').textContent = bestScore.toLocaleString();
       document.getElementById('play-btn').textContent = `PLAY LEVEL ${highestUnlockedLevel} / 100`;
 
-      document.getElementById('play-btn').addEventListener('click', () => startGame(highestUnlockedLevel));
       document.getElementById('play-again-btn').addEventListener('click', () => startGame(currentLevel));
       document.getElementById('next-level-btn').addEventListener('click', () => {
         startGame(currentLevel < MAX_LEVELS ? currentLevel + 1 : MAX_LEVELS);
       });
       document.getElementById('lc-replay-btn').addEventListener('click', () => startGame(currentLevel));
-      document.getElementById('open-levels-btn').addEventListener('click', openLevelModal);
       document.getElementById('hud-levels-btn').addEventListener('click', openLevelModal);
       document.getElementById('lc-levels-btn').addEventListener('click', () => {
         document.getElementById('level-complete-screen').classList.add('hidden');
