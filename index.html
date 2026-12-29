@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Relic Rush - 3D Endless Runner | Living Motion V8</title>
+  <title>Relic Rush - 3D Endless Runner | Waterfall World V9</title>
   <!-- Tailwind CSS for sleek responsive UI overlays -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Three.js r128 for 3D rendering -->
@@ -1529,6 +1529,7 @@
         ];
         group.userData.swayers = [];
         group.userData.flickers = [];
+        group.userData.waterfalls = [];
         [-1, 1].forEach((side, sideIndex) => {
           for (let n = 0; n < 3; n++) {
             const x = side * (5.2 + Math.random() * 2.2);
@@ -1567,6 +1568,36 @@
             const fragment = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.65, 3.4), mossStone);
             fragment.position.set(x, 5.4, i ? -5 : 5); fragment.rotation.z = (i ? -1 : 1) * 0.16;
             fragment.castShadow = true; group.add(fragment);
+          });
+
+          // Distant jungle waterfalls add depth without intruding into the runner lanes.
+          const waterMat = new THREE.MeshStandardMaterial({
+            color: 0x54c9e8, emissive: 0x0b526d, emissiveIntensity: 0.32,
+            transparent: true, opacity: 0.58, roughness: 0.22,
+            metalness: 0.08, side: THREE.DoubleSide, depthWrite: false
+          });
+          const foamMat = new THREE.MeshBasicMaterial({
+            color: 0xb8f5ff, transparent: true, opacity: 0.62
+          });
+          [-1, 1].forEach((side, wi) => {
+            const waterfall = new THREE.Group();
+            waterfall.position.set(side * 10.1, 4.0, wi ? 3.5 : -3.5);
+            const sheet = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 8.2, 1, 8), waterMat);
+            sheet.position.y = 0;
+            waterfall.add(sheet);
+            const ledge = new THREE.Mesh(
+              new THREE.BoxGeometry(3.3, 0.55, 1.1),
+              new THREE.MeshStandardMaterial({ color: 0x596b50, roughness: 0.98 })
+            );
+            ledge.position.set(0, 4.25, 0.15);
+            waterfall.add(ledge);
+            for (let f = 0; f < 5; f++) {
+              const foam = new THREE.Mesh(new THREE.SphereGeometry(0.12 + (f % 2) * 0.045, 8, 6), foamMat);
+              foam.position.set((Math.random() - 0.5) * 2.0, -3.5 + Math.random() * 6.5, 0.06);
+              waterfall.add(foam);
+            }
+            group.add(waterfall);
+            group.userData.waterfalls.push({ object: waterfall, sheet, phase: wi * 1.7 });
           });
         } else if (biomeIdx === 2) {
           const crystalMat = new THREE.MeshStandardMaterial({ color: 0x35c9e8, emissive: 0x087b9b, emissiveIntensity: 0.65, metalness: 0.35, roughness: 0.2 });
@@ -2222,6 +2253,17 @@
             item.object.scale.set(0.82 + pulse * 0.13, 1.0 + Math.cos(elapsed * 17 + item.phase) * 0.22, 0.82 + pulse * 0.13);
             item.object.rotation.y += 0.025;
             item.object.position.y = item.baseY + Math.sin(elapsed * 11 + item.phase) * 0.045;
+          });
+          const waterfalls = segment.group.userData.waterfalls || [];
+          waterfalls.forEach((item) => {
+            const flow = elapsed * 2.8 + item.phase;
+            item.sheet.position.x = Math.sin(flow * 1.4) * 0.045;
+            item.sheet.scale.x = 1.0 + Math.sin(flow * 2.1) * 0.035;
+            item.sheet.material.opacity = 0.52 + (Math.sin(flow * 1.8) + 1) * 0.045;
+            item.object.children.slice(2).forEach((foam, index) => {
+              foam.position.y = -3.5 + ((elapsed * (1.1 + index * 0.08) + index * 1.7) % 7.0);
+              foam.position.x += Math.sin(flow + index) * 0.0015;
+            });
           });
         });
 
