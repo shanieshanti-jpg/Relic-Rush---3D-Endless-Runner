@@ -1137,10 +1137,28 @@
         // Backpack top roll, side pockets and front flap buckles.
         ellipsoid(bodyPivot, canvasMat, [0, 1.76, 0.40], [0.25, 0.12, 0.18], 16);
         [-1, 1].forEach(side => {
-          const pouch = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.19, 5, 10), packMat);
+          // Three.js r128 has no CapsuleGeometry constructor.
+          // Build the same rounded pouch from a cylinder and two spheres.
+          const pouch = new THREE.Group();
+          const pouchCore = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.095, 0.095, 0.19, 12), packMat
+          );
+          pouch.add(pouchCore);
+          const pouchTop = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 9), packMat);
+          pouchTop.position.y = 0.095;
+          pouch.add(pouchTop);
+          const pouchBottom = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 9), packMat);
+          pouchBottom.position.y = -0.095;
+          pouch.add(pouchBottom);
           pouch.position.set(side * 0.34, 1.30, 0.40);
           pouch.rotation.z = side * -0.12;
-          pouch.castShadow = true; bodyPivot.add(pouch);
+          pouch.traverse(part => {
+            if (part.isMesh) {
+              part.castShadow = true;
+              part.receiveShadow = true;
+            }
+          });
+          bodyPivot.add(pouch);
           const pouchFlap = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.07, 0.035), canvasMat);
           pouchFlap.position.set(side * 0.34, 1.40, 0.49); bodyPivot.add(pouchFlap);
           const rivet = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), metalMat);
