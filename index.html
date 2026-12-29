@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Relic Rush - 3D Endless Runner | Waterfall World V9</title>
+  <title>Jungle Relic - Hybrid Adventure Runner & Boss Battles V10</title>
   <!-- Tailwind CSS for sleek responsive UI overlays -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Three.js r128 for 3D rendering -->
@@ -131,6 +131,17 @@
       cursor: pointer;
       box-shadow: 0 0 10px rgba(245, 158, 11, 0.65);
     }
+
+    .battle-panel { background:linear-gradient(145deg,rgba(8,18,32,.94),rgba(28,43,56,.94)); border:1px solid rgba(251,191,36,.65); box-shadow:0 12px 34px rgba(0,0,0,.5); backdrop-filter:blur(8px); }
+    .battle-btn { pointer-events:auto; min-width:64px; min-height:58px; border-radius:16px; border:1px solid rgba(251,191,36,.55); background:linear-gradient(180deg,rgba(51,65,85,.96),rgba(15,23,42,.98)); color:#fef3c7; font-weight:800; font-size:12px; box-shadow:0 5px 14px rgba(0,0,0,.35); }
+    .battle-btn:active { transform:scale(.94); }
+    #battle-controls { flex-wrap:wrap; justify-content:center; }
+    .battle-btn { min-width:54px; min-height:52px; padding:5px 7px; }
+    @media (max-width:420px) { .battle-btn { min-width:47px; min-height:48px; font-size:10px; padding:4px; } #battle-controls { gap:6px; } }
+    .battle-btn.special { background:linear-gradient(180deg,#fbbf24,#b45309); color:#111827; }
+    .boss-health-track { height:11px; border-radius:99px; overflow:hidden; background:#1e293b; border:1px solid rgba(255,255,255,.2); }
+    #boss-health-fill { height:100%; width:100%; background:linear-gradient(90deg,#ef4444,#f97316,#facc15); transition:width .2s; }
+
   </style>
 </head>
 <body>
@@ -146,6 +157,38 @@
   <div id="biome-toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-20 pointer-events-none opacity-0 transition-opacity duration-500">
     <div class="hud-pill px-5 py-1.5 rounded-full text-amber-300 font-title text-xs sm:text-sm tracking-widest uppercase whitespace-nowrap">
       Ancient Jungle Temple
+    </div>
+  </div>
+
+
+  <!-- Jungle Relic mission and boss battle HUD -->
+  <div id="mission-stage" class="fixed top-3 left-1/2 -translate-x-1/2 z-30 hidden pointer-events-none">
+    <div class="battle-panel rounded-full px-4 py-2 text-center text-amber-200 text-[10px] sm:text-xs font-bold tracking-widest uppercase">
+      <span id="mission-stage-name">EXPLORE</span>
+      <span class="text-slate-400 px-1">•</span>
+      <span id="mission-stage-count">STAGE 1 / 5</span>
+    </div>
+  </div>
+  <div id="boss-hud" class="fixed top-16 left-1/2 -translate-x-1/2 z-30 hidden w-[min(88vw,430px)] pointer-events-none">
+    <div class="battle-panel rounded-2xl p-3 text-center">
+      <div class="font-title text-amber-300 text-xs tracking-widest">ANCIENT JUNGLE GUARDIAN</div>
+      <div class="flex justify-between text-[10px] text-slate-200 mt-2 mb-1"><span id="boss-phase-label">PHASE 1 • AWAKENING</span><span id="boss-health-label">300 / 300</span></div>
+      <div class="boss-health-track"><div id="boss-health-fill"></div></div>
+      <div class="flex justify-between text-[10px] text-slate-200 mt-2 mb-1"><span>EXPLORER HEALTH</span><span id="player-health-label">100%</span></div>
+      <div class="boss-health-track"><div id="player-health-fill" style="width:100%;background:linear-gradient(90deg,#22c55e,#a3e635)"></div></div>
+      <div id="boss-warning" class="text-amber-200 text-[10px] font-bold mt-2">DODGE ITS ATTACKS!</div>
+    </div>
+  </div>
+  <div id="battle-controls" class="fixed bottom-5 left-0 right-0 z-40 hidden px-3 flex items-end justify-between gap-2">
+    <div class="flex gap-2">
+      <button id="battle-dodge-left" class="battle-btn">◀<br> DODGE</button>
+      <button id="battle-dodge-right" class="battle-btn">▶<br> DODGE</button>
+    </div>
+    <div class="flex gap-2">
+      <button id="battle-jump" class="battle-btn">⬆<br>JUMP</button>
+      <button id="battle-slide" class="battle-btn">⬇<br>SLIDE</button>
+      <button id="battle-attack" class="battle-btn">⚔<br>ATTACK</button>
+      <button id="battle-special" class="battle-btn special">✦<br>SPECIAL</button>
     </div>
   </div>
 
@@ -906,6 +949,14 @@
 
       let currentBiomeIndex = 0;
       let segmentsSpawned = 0;
+
+      // Jungle Relic hybrid mission + boss combat state.
+      let bossHealth = 300, bossMaxHealth = 300, playerHealth = 100;
+      let bossAttackClock = 0, bossTelegraph = 0, bossTargetLane = 1;
+      let bossAttackCooldown = 0, playerInvulnerable = 0, bossPhase = 1;
+      let missionStage = 0, battleElapsed = 0, combatActionTimer = 0;
+      const MISSION_STAGES = ['EXPLORE', 'SURVIVE', 'PREPARE FOR BATTLE', 'BOSS ENCOUNTER', 'MISSION COMPLETE'];
+
 
       // -------------------- THREE.JS INIT --------------------
       function initScene() {
@@ -1733,7 +1784,8 @@
 
         if (Math.random() < 0.14) {
           const pLane = Math.floor(Math.random() * 3);
-          const kind = Math.random() < 0.5 ? 'magnet' : 'shield';
+          const roll = Math.random();
+          const kind = roll < 0.20 ? 'health' : (roll < 0.60 ? 'magnet' : 'shield');
           spawnPowerupOrb(LANES[pLane], 1.4, zPos - 5.5, kind);
         }
       }
@@ -1756,7 +1808,7 @@
       }
 
       function spawnPowerupOrb(x, y, z, kind) {
-        const color = kind === 'magnet' ? 0xf59e0b : 0x38bdf8;
+        const color = kind === 'health' ? 0x4ade80 : (kind === 'magnet' ? 0xf59e0b : 0x38bdf8);
         const mesh = new THREE.Mesh(
           new THREE.OctahedronGeometry(0.55, 0),
           new THREE.MeshStandardMaterial({
@@ -1860,12 +1912,28 @@
         shieldMesh.visible = false;
         currentBiomeIndex = levelCfg.biomeIdx;
         segmentsSpawned = 0;
+        bossHealth = bossMaxHealth = 300;
+        playerHealth = 100;
+        bossAttackClock = 2.8;
+        bossTelegraph = 0;
+        bossAttackCooldown = 0;
+        playerInvulnerable = 0;
+        bossPhase = 1;
+        missionStage = 0;
+        battleElapsed = 0;
+        combatActionTimer = 0;
+        document.getElementById('mission-stage').classList.remove('hidden');
+        document.getElementById('boss-hud').classList.add('hidden');
+        document.getElementById('battle-controls').classList.add('hidden');
+        updateMissionStage(0);
 
         runnerGroup.position.set(0, 0, 0);
         runnerParts.bodyPivot.rotation.set(0, 0, 0);
         runnerParts.bodyPivot.scale.set(1, 1, 1);
         runnerParts.bodyPivot.position.set(0, 0, 0);
         guardianGroup.position.set(0, 0, 7.0);
+        guardianGroup.scale.set(1, 1, 1);
+        guardianGroup.rotation.y = 0;
 
         for (let i = 0; i < VISIBLE_SEGMENTS; i++) {
           createSegment(-i * SEGMENT_LENGTH, i < 2);
@@ -1878,12 +1946,12 @@
 
       // -------------------- CONTROLS --------------------
       function switchLane(dir) {
-        if (gameState !== 'playing') return;
+        if (gameState !== 'playing' && gameState !== 'boss') return;
         currentLane = Math.max(0, Math.min(2, currentLane + dir));
       }
 
       function doJump() {
-        if (gameState !== 'playing') return;
+        if (gameState !== 'playing' && gameState !== 'boss') return;
         if (!isJumping) {
           isJumping = true;
           isSliding = false;
@@ -1894,7 +1962,7 @@
       }
 
       function doSlide() {
-        if (gameState !== 'playing') return;
+        if (gameState !== 'playing' && gameState !== 'boss') return;
         if (isJumping) velY = -28;
         isSliding = true;
         slideTimer = SLIDE_DURATION;
@@ -2049,8 +2117,169 @@
         }
       }
 
+
+      function updateMissionStage(stage) {
+        if (stage < 0 || stage > 3) return;
+        if (missionStage !== stage) {
+          missionStage = stage;
+          const box = document.getElementById('mission-stage');
+          box.classList.remove('hidden');
+          document.getElementById('mission-stage-name').textContent = MISSION_STAGES[stage];
+          document.getElementById('mission-stage-count').textContent = `STAGE ${stage + 1} / 5`;
+        }
+      }
+
+      function startBossBattle() {
+        if (gameState === 'boss') return;
+        gameState = 'boss';
+        missionStage = 3;
+        updateMissionStage(3);
+        document.getElementById('boss-hud').classList.remove('hidden');
+        document.getElementById('battle-controls').classList.remove('hidden');
+        document.getElementById('boss-warning').textContent = 'DODGE • ATTACK • USE YOUR ENERGY!';
+        bossHealth = bossMaxHealth;
+        playerHealth = 100;
+        bossPhase = 1;
+        bossAttackClock = 2.2;
+        bossTelegraph = 0;
+        battleElapsed = 0;
+        // Bring the existing 3D Guardian forward and enlarge it for the arena encounter.
+        guardianGroup.visible = true;
+        guardianGroup.position.set(0, 0, -5.8);
+        guardianGroup.scale.set(1.85, 1.85, 1.85);
+        guardianGroup.rotation.y = Math.PI;
+        runnerGroup.position.z = 0;
+        document.getElementById('hud').classList.add('hidden');
+        updateBossHUD();
+      }
+
+      function updateBossHUD() {
+        const pct = Math.max(0, bossHealth / bossMaxHealth * 100);
+        document.getElementById('boss-health-fill').style.width = `${pct}%`;
+        document.getElementById('boss-health-label').textContent = `${Math.max(0, Math.ceil(bossHealth))} / ${bossMaxHealth}`;
+        document.getElementById('player-health-fill').style.width = `${Math.max(0, playerHealth)}%`;
+        document.getElementById('player-health-label').textContent = `${Math.max(0, Math.ceil(playerHealth))}%`;
+        const phase = bossHealth > 200 ? 1 : bossHealth > 100 ? 2 : 3;
+        bossPhase = phase;
+        document.getElementById('boss-phase-label').textContent =
+          phase === 1 ? 'PHASE 1 • AWAKENING' : phase === 2 ? 'PHASE 2 • FURY' : 'PHASE 3 • RAGE';
+        const special = document.getElementById('battle-special');
+        special.style.opacity = powerCharge >= 5 ? '1' : '.45';
+        special.textContent = powerCharge >= 5 ? '✦\nSPECIAL READY' : `✦\nENERGY ${powerCharge}/5`;
+      }
+
+      function playerAttack() {
+        if (gameState !== 'boss' || bossAttackCooldown > 0) return;
+        bossAttackCooldown = 0.48;
+        const damage = bossPhase === 3 ? 16 : 20;
+        bossHealth = Math.max(0, bossHealth - damage);
+        score += 60;
+        spawnParticles(new THREE.Vector3(0, 1.8, -4.7), 0xfbbf24, 12);
+        runnerParts.bodyPivot.rotation.x = -0.22;
+        document.getElementById('boss-warning').textContent = 'HIT! KEEP PRESSING THE ATTACK!';
+        updateBossHUD();
+        if (bossHealth <= 0) defeatBoss();
+      }
+
+      function playerSpecial() {
+        if (gameState !== 'boss' || powerCharge < 5) return;
+        powerCharge -= 5;
+        bossHealth = Math.max(0, bossHealth - 58);
+        spawnParticles(new THREE.Vector3(0, 2.0, -4.8), 0x38bdf8, 34);
+        spawnParticles(new THREE.Vector3(0, 1.5, -4.8), 0xfbbf24, 22);
+        document.getElementById('boss-warning').textContent = 'ANCIENT ENERGY BLAST!';
+        updateBossHUD();
+        if (bossHealth <= 0) defeatBoss();
+      }
+
+      function updateBossBattle(dt) {
+        battleElapsed += dt;
+        bossAttackCooldown = Math.max(0, bossAttackCooldown - dt);
+        playerInvulnerable = Math.max(0, playerInvulnerable - dt);
+        combatActionTimer = Math.max(0, combatActionTimer - dt);
+        const phase = bossHealth > 200 ? 1 : bossHealth > 100 ? 2 : 3;
+        bossPhase = phase;
+        const targetX = LANES[currentLane];
+        playerX += (targetX - playerX) * Math.min(1, dt * 13);
+        runnerGroup.position.x = playerX;
+        if (isJumping || playerY > 0) {
+          velY += GRAVITY * dt;
+          playerY += velY * dt;
+          if (playerY <= 0) { playerY = 0; velY = 0; isJumping = false; }
+        }
+        runnerGroup.position.y = playerY;
+        if (isSliding) {
+          slideTimer -= dt;
+          if (slideTimer <= 0) isSliding = false;
+        }
+        runnerParts.bodyPivot.scale.y = isSliding ? 0.52 : 1;
+        runnerParts.bodyPivot.position.y = isSliding ? -0.1 : Math.abs(Math.sin(elapsed * 9)) * 0.035;
+        runnerParts.leftArm.rotation.x = Math.sin(elapsed * 8) * 0.22;
+        runnerParts.rightArm.rotation.x = -Math.sin(elapsed * 8) * 0.22;
+
+        // Guardian telegraphs a lane strike, then resolves it. Lane changes, jumps or slides evade.
+        if (bossTelegraph > 0) {
+          bossTelegraph -= dt;
+          document.getElementById('boss-warning').textContent = `GUARDIAN STRIKE IN ${bossTelegraph.toFixed(1)}s • MOVE!`;
+          if (bossTelegraph <= 0) {
+            const evaded = currentLane !== bossTargetLane || isJumping || isSliding || playerInvulnerable > 0;
+            if (!evaded) {
+              playerHealth = Math.max(0, playerHealth - (phase === 3 ? 34 : phase === 2 ? 27 : 22));
+              playerInvulnerable = 0.9;
+              document.getElementById('danger-vignette').style.opacity = '0.9';
+              setTimeout(() => { const v = document.getElementById('danger-vignette'); if (v) v.style.opacity = '0'; }, 240);
+              document.getElementById('boss-warning').textContent = `YOU WERE HIT! HEALTH ${playerHealth}%`;
+              if (playerHealth <= 0) { triggerGameOver('The Jungle Guardian defeated you!'); return; }
+            } else {
+              document.getElementById('boss-warning').textContent = 'PERFECT DODGE! NOW ATTACK!';
+              score += 35;
+              powerCharge = Math.min(COINS_PER_POWERUP, powerCharge + 1);
+            }
+            bossAttackClock = phase === 3 ? 2.0 : phase === 2 ? 2.6 : 3.2;
+          }
+        } else {
+          bossAttackClock -= dt;
+          if (bossAttackClock <= 0) {
+            bossTargetLane = Math.floor(Math.random() * 3);
+            bossTelegraph = phase === 3 ? 0.72 : phase === 2 ? 0.95 : 1.2;
+            document.getElementById('boss-warning').textContent = 'THE GUARDIAN IS PREPARING A STRIKE!';
+          }
+        }
+        guardianGroup.position.x = Math.sin(elapsed * (phase === 3 ? 3.4 : 2.0)) * 0.42;
+        guardianGroup.position.y = Math.sin(elapsed * 3.2) * 0.12;
+        guardianGroup.position.z = -5.8 + Math.sin(elapsed * 1.7) * 0.28;
+        guardianGroup.rotation.y = Math.PI + Math.sin(elapsed * 1.4) * 0.12;
+        updateBossHUD();
+      }
+
+      function defeatBoss() {
+        if (gameState !== 'boss') return;
+        gameState = 'playing';
+        document.getElementById('boss-hud').classList.add('hidden');
+        document.getElementById('battle-controls').classList.add('hidden');
+        document.getElementById('mission-stage-name').textContent = MISSION_STAGES[4];
+        document.getElementById('mission-stage-count').textContent = 'STAGE 5 / 5';
+        missionStage = 4;
+        guardianGroup.scale.set(1, 1, 1);
+        guardianGroup.position.set(0, 0, 7);
+        guardianGroup.rotation.y = 0;
+        playerHealth = Math.min(100, playerHealth + 20);
+        coinCount += 50;
+        score += 1000;
+        spawnParticles(new THREE.Vector3(0, 2, -4), 0xfbbf24, 55);
+        setTimeout(() => {
+          if (missionStage === 4 && gameState === 'playing') {
+            document.getElementById('mission-stage').classList.add('hidden');
+            triggerLevelComplete();
+          }
+        }, 1000);
+      }
+
       function triggerLevelComplete() {
         gameState = 'levelcomplete';
+        document.getElementById('mission-stage').classList.add('hidden');
+        document.getElementById('boss-hud').classList.add('hidden');
+        document.getElementById('battle-controls').classList.add('hidden');
         SoundFX.levelComplete();
         spawnParticles(new THREE.Vector3(playerX, playerY + 1.5, -1), 0xfbbf24, 34);
         spawnParticles(new THREE.Vector3(playerX, playerY + 1.8, -1), 0x38bdf8, 22);
@@ -2088,6 +2317,9 @@
 
       function triggerGameOver(reason) {
         gameState = 'gameover';
+        document.getElementById('mission-stage').classList.add('hidden');
+        document.getElementById('boss-hud').classList.add('hidden');
+        document.getElementById('battle-controls').classList.add('hidden');
         SoundFX.crash();
         shakeIntensity = 0.7;
 
@@ -2197,6 +2429,12 @@
       document.getElementById('btn-right').addEventListener('click', () => switchLane(1));
       document.getElementById('btn-jump').addEventListener('click', doJump);
       document.getElementById('btn-slide').addEventListener('click', doSlide);
+      document.getElementById('battle-dodge-left').addEventListener('click', () => switchLane(-1));
+      document.getElementById('battle-dodge-right').addEventListener('click', () => switchLane(1));
+      document.getElementById('battle-jump').addEventListener('click', doJump);
+      document.getElementById('battle-slide').addEventListener('click', doSlide);
+      document.getElementById('battle-attack').addEventListener('click', playerAttack);
+      document.getElementById('battle-special').addEventListener('click', playerSpecial);
 
       // -------------------- ANIMATION LOOP --------------------
       function animateScarf(speedFactor) {
@@ -2283,6 +2521,8 @@
 
         if (gameState === 'playing') {
           updateGameplay(dt);
+        } else if (gameState === 'boss') {
+          updateBossBattle(dt);
         }
 
         if (shakeIntensity > 0) {
@@ -2307,6 +2547,8 @@
 
         distance += moveZ;
         score += moveZ * 1.4;
+        const progress = distance / levelCfg.targetDistance;
+        updateMissionStage(progress < 0.20 ? 0 : progress < 0.55 ? 1 : 2);
 
         if (stumbleTimer > 0) {
           stumbleTimer = Math.max(0, stumbleTimer - dt);
@@ -2405,8 +2647,8 @@
         }
         if (finishGateMesh) {
           finishGateMesh.position.z += moveZ;
-          if (distance >= levelCfg.targetDistance) {
-            triggerLevelComplete();
+          if (distance >= levelCfg.targetDistance && missionStage !== 4) {
+            startBossBattle();
             return;
           }
         }
@@ -2491,14 +2733,18 @@
           if (!p.collected && pdx < 1.2 && pdz < 1.2 && playerY < 2.2) {
             p.collected = true;
             SoundFX.powerup();
-            if (p.kind === 'magnet') {
+            if (p.kind === 'health') {
+              playerHealth = Math.min(100, playerHealth + 30);
+              if (gameState === 'boss') updateBossHUD();
+            } else if (p.kind === 'magnet') {
               magnetTimer = MAGNET_DURATION;
             } else {
               shieldActive = true;
               shieldMesh.visible = true;
               document.getElementById('shield-vignette').style.opacity = '1';
             }
-            spawnParticles(p.mesh.position, p.kind === 'magnet' ? 0xf59e0b : 0x38bdf8, 14);
+            const pickupColor = p.kind === 'health' ? 0x4ade80 : (p.kind === 'magnet' ? 0xf59e0b : 0x38bdf8);
+            spawnParticles(p.mesh.position, pickupColor, 14);
             scene.remove(p.mesh);
             powerups.splice(i, 1);
             continue;
