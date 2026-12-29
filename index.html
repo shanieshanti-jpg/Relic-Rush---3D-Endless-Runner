@@ -7,7 +7,7 @@
   <!-- Tailwind CSS for sleek responsive UI overlays -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Three.js r128 for 3D rendering -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="this.onerror=function(){this.onerror=null;this.src='https://unpkg.com/three@0.128.0/build/three.min.js'};this.src='https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js'"></script>
+  <script src="https://unpkg.com/three@0.128.0/build/three.min.js" onerror="this.onerror=function(){this.onerror=function(){this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js'};this.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'};this.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'"></script>
   <!-- Google Fonts: Cinzel for adventure titles, Inter for crisp HUD -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -522,12 +522,8 @@
         }
       }
 
-      // Verify Three.js loaded cleanly
-      if (typeof THREE === 'undefined') {
-        const banner = document.getElementById('error-banner');
-        if (banner) banner.classList.remove('hidden');
-        return;
-      }
+      // Three.js availability is checked in boot(). Do not return here:
+      // the menu and its click handlers must still be initialized if a CDN fails.
 
       // -------------------- CONSTANTS & CONFIG --------------------
       const LANE_WIDTH = 2.6;
@@ -2111,6 +2107,15 @@
       }
 
       function startGame(levelOverride) {
+        if (typeof THREE === 'undefined') {
+          const banner = document.getElementById('error-banner');
+          if (banner) {
+            banner.classList.remove('hidden');
+            const message = banner.querySelector('p');
+            if (message) message.textContent = 'The game controls are ready, but the 3D engine could not load. Check your internet connection, then refresh the page.';
+          }
+          return;
+        }
         if (typeof levelOverride === 'number') {
           currentLevel = Math.max(1, Math.min(MAX_LEVELS, Math.floor(levelOverride) || 1));
         }
